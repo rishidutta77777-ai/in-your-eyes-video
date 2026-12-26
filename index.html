@@ -2,979 +2,424 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>In Your Eyes — interactive lyric video</title>
-<meta name="claude:search" content="An interactive lyric video for a song called In Your Eyes. One camera travels through sixteen drawn app screens with the words typed inside them. Play, scrub, load your own clips and song, and screen-record it.">
-<script>
-/* =====================  EDIT YOUR TIMING HERE  =====================
-   All times are in seconds.
-   start : when the screen begins (it ends where the next one starts)
-   lead  : pause before the first word
-   move  : length of the camera move at the END of the screen
-   words : "word/duration"      one word
-           "word/duration~1.2"  then hold the note 1.2 s (letter repeats)
-           "word/dur~1.2@0"     repeat letter number 0 (first) instead of the last
-           "_/0.3"              silent gap
-   ================================================================== */
-const CONFIG = {
-  bpm: 96,
-  drop: 19.4,            // screen 5 starts here; the biggest camera move lands on it
-  end: 77.4,             // total length, then it loops
-  holdLetterEvery: 0.11, // seconds per repeated letter on held notes
-  motionBlur: false,
-  songSrc: "",           // e.g. "song.mp3" (or use the Song button)
-  songOffset: 0,         // second in the song file where the video's 0:00 is
-  clips: [
-    ["footage/clip1.mp4",  "starry night sky"],
-    ["footage/clip2.mp4",  "one bright star, centred"],
-    ["footage/clip3.mp4",  "candid smile, golden hour"],
-    ["footage/clip4.mp4",  "couple dancing silhouette"],
-    ["footage/clip5.mp4",  "bare feet on grass"],
-    ["footage/clip6.mp4",  "couple night walk"],
-    ["footage/clip7.mp4",  "holding hands close-up"],
-    ["footage/clip8.mp4",  "cosy window, warm light"],
-    ["footage/clip9.mp4",  "trees in night breeze"],
-    ["footage/clip10.mp4", "couple under full moon"]
-  ],
-  scenes: [
-    { start:0,      lead:.50, move:1.2, words:"I/.25 found/.35 the/.2 stars/.55 inside/.5 your/.3 eyes/.45~1.0@2" },
-    { start:6.4,    lead:.15, move:1.1, words:"A/.2 quiet/.45 spark/.5 that/.25 never/.4 dies/.45~1.0@2" },
-    { start:10.7,   lead:.35, move:1.1, words:"You/.25 smiled/.45 –/.15 the/.2 world/.35 just/.28 frozen/.5 in/.2 time/.55" },
-    { start:14.9,   lead:.20, move:1.6, words:"Just/.28 cloudy/.45 skies/.42 that/.22 turned/.35 to/.18 blue/.4~.9" },
-    { start:"drop", lead:.05, move:1.2, words:"Now/.3 I'm/.25 dancing/.5 in/.2 the/.2 dark,/.65 _/.2 with/.25 you/.28 between/.5 my/.22 arms/.45~1.1@0" },
-    { start:25.7,   lead:.15, move:1.0, words:"Barefoot/.6 on/.2 the/.2 grass,/.6 just/.35 you/.3 and/.25 me/.5" },
-    { start:29.8,   lead:.15, move:1.1, words:"A/.2 moment/.5 lost/.45 in/.2 melody/.85" },
-    { start:33.2,   lead:.20, move:1.0, words:"I/.2 found/.4 a/.15 home/.55 inside/.45 your/.25 touch/.65" },
-    { start:37.0,   lead:.20, move:1.0, words:"Where/.35 even/.35 silence/.6 speaks/.5 so/.3 much/.55" },
-    { start:40.8,   lead:.20, move:1.2, words:"You/.25 held/.35 me/.22 close/.45 when/.22 things/.3 felt/.3 wrong,/.6 _/.25 And/.22 turned/.35 the/.18 hurt/.5 into/.3 a/.14 song/.75" },
-    { start:47.7,   lead:.20, move:1.0, words:"No/.28 crown,/.48 no/.28 stage,/.48 no/.28 crowd,/.48 no/.28 cheers/.6" },
-    { start:52.0,   lead:.20, move:1.0, words:"Just/.32 you,/.35 the/.18 stars,/.55 and/.22 soft/.32 night/.38 breeze/.65" },
-    { start:56.1,   lead:.20, move:1.0, words:"We/.24 won't/.38 need/.32 maps/.5 to/.18 find/.42 our/.26 way/.65" },
-    { start:60.2,   lead:.20, move:1.0, words:"We'll/.32 still/.32 burn/.5 bright/.52 like/.28 steady/.48 flames/.75" },
-    { start:64.5,   lead:.15, move:1.3, words:"So/.22 I'll/.28 keep/.32 dancing/.5 through/.28 the/.18 night,/.65 _/.2 With/.28 you/.28 beneath/.48 the/.18 pale/.42 moon's/.48 lights/.75" },
-    { start:71.4,   lead:.20, move:2.4, words:"Just/.32 love/.52 that/.28 doesn't/.5 fade/.5 or/.22 change/.8" }
-  ]
-};
-</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>In Your Eyes</title>
 <style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  html,body{background:#03030d;color:#e9edff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;height:100%}
-  body{display:flex;flex-direction:column;align-items:center;justify-content:center;overflow-x:hidden}
-  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;margin:0}
+body{background:#050817;color:#f6efe2;font:15px system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#wrap{width:100%;display:flex;justify-content:center}
+#stage{display:block;width:100%;aspect-ratio:4/3}
+#ui{max-width:720px;margin:auto;padding:12px;display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{background:#18213f;color:inherit;border:1px solid #3b4874;border-radius:10px;padding:11px 14px;font:inherit}
+#scrub{width:100%;accent-color:#ffc261;height:32px}
+#save{color:#ffc261;width:100%}
+input[type=file],#sources{display:none}
+body.clean{overflow:hidden;background:#000;padding:0}
+body.clean #ui{display:none}
+body.clean #wrap{height:100vh;align-items:center}
 </style>
 </head>
 <body>
-<style>
-  #view{position:relative;overflow:hidden;background:#050816;flex:none}
-  #stage{position:absolute;left:0;top:0;width:1440px;height:1080px;overflow:hidden;transform-origin:0 0}
-  #world{position:absolute;left:0;top:0;width:1440px;height:1080px;transform-origin:0 0}
-  .scr{position:absolute;left:0;top:0;width:1440px;height:1080px;transform-origin:0 0;display:none;text-align:left;line-height:1.2}
-  .scr.nest{overflow:hidden}
-  .bg{position:absolute;left:-1200px;top:-1000px;width:3840px;height:3080px}
-  .a{position:absolute}
-  .full{position:absolute;left:0;top:0;width:1440px;height:1080px;overflow:visible}
-  .clip{position:absolute;overflow:hidden;background:#111a33}
-  .clip canvas{display:block;width:100%;height:100%}
-  .card{position:absolute;background:rgba(30,40,80,.86);border:2px solid rgba(180,200,255,.18);border-radius:44px}
-  .dim{color:#8e9bc4}
-  .nw{white-space:nowrap}
-  .caret{display:inline-block;width:4px;height:1em;background:#ffd27a;vertical-align:-.12em;margin-left:4px}
-  i.g{font-style:normal;visibility:hidden}
-</style>
-<div id="view"><div id="stage"><div id="world"></div></div></div>
-
-<style>
-  #ui{width:100%;max-width:720px;padding:10px 12px;flex:none}
-  #ui .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
-  #ui button,.pick{background:#1b2350;color:#fff;border:1px solid #3b468a;border-radius:12px;padding:10px 12px;font-size:15px;min-height:44px}
-  #play{background:#e9a93c!important;color:#1a1100!important;font-weight:700;min-width:86px}
-  #scrub{flex:1;min-width:0;accent-color:#ffc35c;height:36px}
-  #time{font-variant-numeric:tabular-nums;font-size:13px;min-width:86px;text-align:right}
-  #info{font-size:12px;color:#8e9bc4;margin-left:auto;text-align:right}
-  #panel{display:none;position:fixed;inset:0;background:rgba(3,3,14,.97);overflow:auto;padding:18px;z-index:10}
-  #panel label{display:block;border:1px solid #2c356b;border-radius:12px;padding:10px;margin:8px 0;font-size:14px}
-  #panel input{display:block;margin-top:6px;max-width:100%;color:#aab4e0}
-  body.clean #ui{display:none}
-</style>
+<div id="wrap"><canvas id="stage" width="1440" height="1080"></canvas></div>
 <div id="ui">
-  <div class="row"><button id="play">▶ Play</button><input id="scrub" type="range" min="0" step="0.01" value="0" aria-label="Song time"><span id="time"></span></div>
-  <div class="row"><button id="clipsBtn">Load clips</button><label class="pick">Song<input id="song" type="file" accept="audio/*" hidden></label><button id="blur">Blur: off</button><button id="clean">Record view</button><button id="dlBtn" style="background:#3f63e8;font-weight:700">⬇ Download MP4</button></div>
-  <div class="row"><span id="info"></span></div>
+  <input id="scrub" type="range" min="0" max="234" step="0.01" value="0" aria-label="Song time">
+  <button id="play">Play</button>
+  <span id="time" style="align-self:center">0:00 / 3:54</span>
+  <label class="btn">Upload Song<input id="song" type="file" accept="audio/*,.mp3"></label>
+  <button id="rec">Record View</button>
+  <a id="save"></a>
 </div>
-<div id="panel">
-  <div style="display:flex;justify-content:space-between;align-items:center"><b>Your clips</b><button id="close" class="pick">Done</button></div>
-  <label><b>Pick several at once</b> (fills 1 to 10 in the order picked)<input id="multi" type="file" accept="video/*,image/*" multiple></label>
-  <div id="slots"></div>
-</div>
-<div id="vault" style="position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none"></div>
-
-<!-- shared gradients and paths -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <radialGradient id="gGold"><stop offset="0" stop-color="#fff6d8"/><stop offset=".22" stop-color="#ffd27a" stop-opacity=".95"/><stop offset=".55" stop-color="#ffab3d" stop-opacity=".35"/><stop offset="1" stop-color="#ffab3d" stop-opacity="0"/></radialGradient>
-    <radialGradient id="gBlue"><stop offset="0" stop-color="#9cc0ff" stop-opacity=".55"/><stop offset="1" stop-color="#4a6cff" stop-opacity="0"/></radialGradient>
-    <radialGradient id="gMoon" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#dfe6fb"/><stop offset="1" stop-color="#aab6dd"/></radialGradient>
-    <linearGradient id="gBar" gradientUnits="userSpaceOnUse" x1="0" y1="690" x2="0" y2="940"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#7d8bff"/><stop offset="1" stop-color="#2436a8"/></linearGradient>
-    <path id="pArc" d="M150,450 Q720,150 1290,450"/>
-    <path id="pRoad" d="M40,990 C420,960 480,560 800,520 C1080,485 1180,360 1330,170"/>
-  </defs>
-</svg>
-
+<div id="sources"></div>
 <script>
-"use strict";
-const T = CONFIG.end, N = 16, TAU = Math.PI * 2;
-const clamp = (x,a=0,b=1) => Math.max(a, Math.min(b, x));
-const lerp = (a,b,p) => a + (b-a)*p;
-const ease = x => { x = clamp(x); return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x+2,3)/2; };
-const smooth = x => { x = clamp(x); return x*x*(3-2*x); };
-const back = x => { x = clamp(x) - 1; return 1 + 2.7*x*x*x + 1.7*x*x; };
-const amb = (t,n,ph=0) => Math.sin(TAU*n*t/T + ph);          // ambient motion that loops cleanly
-const beatPulse = t => Math.pow(1 - ((t*CONFIG.bpm/60) % 1), 3);
-const rnd = s => { const x = Math.sin(s*127.1 + 311.7)*43758.5453; return x - Math.floor(x); };
-const mix = (a,b,p) => { const h = s => [1,3,5].map(i => parseInt(s.slice(i,i+2),16)); const x=h(a), y=h(b); return "rgb(" + x.map((v,i)=>Math.round(lerp(v,y[i],p))).join(",") + ")"; };
-const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
-
-/* ---------- lyrics ---------- */
-const SC = CONFIG.scenes.map(s => ({ ...s, start: s.start === "drop" ? CONFIG.drop : s.start }));
-SC.forEach((s,i) => {
-  s.end = i < N-1 ? SC[i+1].start : T;
-  let at = s.start + s.lead;
-  s.w = [];
-  s.words.trim().split(/\s+/).forEach(tok => {
-    const m = tok.match(/^(.*)\/([\d.]+)(?:~([\d.]+))?(?:@(\d+))?$/);
-    if (!m) return;
-    const dur = +m[2];
-    if (m[1] !== "_") {
-      let last = m[1].length - 1;
-      while (last > 0 && !/[a-z]/i.test(m[1][last])) last--;
-      s.w.push({ text:m[1], start:at, dur, hold:+(m[3]||0), at: m[4] !== undefined ? Math.min(+m[4], m[1].length-1) : last });
-    }
-    at += dur + +(m[3]||0);
-  });
-});
-function typed(w, t) {
-  if (t < w.start) return "";
-  const len = w.text.length, span = Math.max(.01, Math.min(w.dur*.75, len*.085));
-  const n = Math.min(len, 1 + Math.floor((t - w.start)/span*len));
-  if (n < len) return w.text.slice(0,n);
-  if (!w.hold) return w.text;
-  const reps = Math.floor(clamp(t - w.start - w.dur, 0, w.hold) / CONFIG.holdLetterEvery);
-  return w.text.slice(0,w.at+1) + w.text[w.at].repeat(reps) + w.text.slice(w.at+1);
-}
-const words = (i,a=0,b=99) => SC[i].w.slice(a,b);
-const line = (i,t,a,b) => words(i,a,b).map(w => typed(w,t)).filter(Boolean).join(" ");
-const fit = (i,base,width,a,b,ratio=.54) => Math.min(base, width / (Math.max(1, words(i,a,b).map(w => typed(w,1e6)).join(" ").length) * ratio));
-const progress = (i,t,a,b) => { const l = words(i,a,b); return l.reduce((s,w) => s + clamp((t-w.start)/w.dur), 0) / Math.max(1,l.length); };
-/* typed text with invisible remainder, so layout never jumps */
-const ghost = (i,t,a,b) => words(i,a,b).map(w => { const v = typed(w,t); const rest = v ? (v.length < w.text.length ? w.text.slice(v.length) : "") : w.text; return esc(v) + '<i class="g">' + esc(rest) + '</i>'; }).join(" ");
-const caret = t => '<span class="caret" style="opacity:' + (Math.floor(t*2.4)%2 ? .15 : 1) + '"></span>';
-
-/* ---------- DOM helpers ---------- */
-function text(n,s){ if (n && n._t !== s) { n.textContent = s; n._t = s; } }
-function htm(n,s){ if (n && n._h !== s) { n.innerHTML = s; n._h = s; } }
-function att(n,k,v){ if (n) n.setAttribute(k,v); }
-
-/* ---------- drawing helpers ---------- */
-function stars(n, seed, h=1080) {
-  let s = "";
-  for (let k=0;k<n;k++) s += `<circle cx="${(rnd(seed+k)*1600-80).toFixed(0)}" cy="${(rnd(seed+k+.37)*h).toFixed(0)}" r="${(1+rnd(seed+k+.71)*2.6).toFixed(1)}" fill="${rnd(seed+k+.9)>.75?'#ffd98a':'#dfe8ff'}" opacity="${(.3+rnd(seed+k+.5)*.6).toFixed(2)}"/>`;
-  return s;
-}
-const clip = (n,x,y,w,h,r=24,extra="") => `<div class="clip" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${r}px;${extra}"><canvas data-clip="${n}" width="${w>700?960:480}" height="${w>700?Math.round(960*h/w):Math.round(480*h/w)}"></canvas></div>`;
-const div = (x,y,w,h,style="",inner="",data="",cls="a") => `<div class="${cls}" ${data?`data-r="${data}"`:""} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${style}">${inner}</div>`;
-const svg = inner => `<svg class="full" viewBox="0 0 1440 1080">${inner}</svg>`;
-const statusBar = () => div(120,78,300,40,"font-size:30px;font-weight:600;opacity:.75","9:41") + div(1150,78,170,40,"font-size:26px;opacity:.75;text-align:right","●●● ▮");
-const sparkle = (x,y,r,c="#fff3cf") => `<path d="M${x},${y-r} Q${x},${y} ${x+r},${y} Q${x},${y} ${x},${y+r} Q${x},${y} ${x-r},${y} Q${x},${y} ${x},${y-r}Z" fill="${c}"/>`;
-
-/* =====================  THE 16 SCREENS  ===================== */
-const SCREENS = [];
-
-/* 1 Search */
-SCREENS.push({ name:"Search", bg:["#0b1122","#1d2a4a"],
-  inFx(ts) { const w = SC[0].w[3]; return w ? clamp((ts - w.start)/.35) : 1; },
-  html: () => svg(stars(50,1,360)) + statusBar() +
-    div(220,160,1000,130,"background:#161e3a;border:3px solid #38477c;border-radius:70px") +
-    svg(`<g stroke="#8e9bc4" stroke-width="7" fill="none" stroke-linecap="round"><circle cx="285" cy="221" r="22"/><path d="M301,238 l18,18"/></g>`) +
-    div(345,192,850,68,"","","q","a nw") +
-    div(300,312,840,40,"font-size:28px;display:flex;justify-content:space-around","<span style='color:#ffd27a'>All</span><span class='dim'>Images</span><span class='dim'>Videos</span><span class='dim'>Memories</span>") +
-    [[110,390,1],[110,630,9],[1050,390,1],[1050,630,9],[110,870,1],[420,870,9],[730,870,1],[1040,870,9]].map((p,k) =>
-      div(p[0],p[1],280,210,"background:#1a2444;border-radius:24px") + `<div class="a" data-g="tile" style="left:0;top:0">${clip(p[2],p[0],p[1],280,210)}</div>`).join("") +
-    `<div class="a" data-r="big" style="left:0;top:0">${clip(2,420,390,600,450,30)}</div>` +
-    `<svg class="full" viewBox="0 0 1440 1080"><g data-r="glow"><circle cx="720" cy="615" r="170" fill="url(#gGold)"/>${sparkle(720,615,210)}</g></svg>`,
-  draw(el,ts,t) { const r = el._r, s = line(0,ts);
-    r.q.style.fontSize = fit(0,48,800) + "px";
-    htm(r.q, s ? esc(s) + caret(t) : caret(t) + '<span class="dim" style="font-size:40px"> Search your memories</span>');
-    const w = SC[0].w[3] ? SC[0].w[3].start : 0;
-    el._g.tile.forEach((n,k) => { const p = clamp((ts - w - k*.07)/.35); n.style.opacity = p > 0 ? 1 : 0; n.style.transform = `translateY(${(1-back(p))*60}px)`; });
-    const shown = this.inFx(ts);
-    r.big.style.opacity = shown;
-    att(r.glow,"opacity", shown*(.82 + .18*amb(t,60)));
-  }
-});
-
-/* 2 Camera */
-SCREENS.push({ name:"Camera", bg:["#04060d","#0d1426"],
-  html: () => svg(stars(26,40,700) +
-      `<g stroke="#ffffff" stroke-opacity=".12" stroke-width="2"><path d="M480,130V700M960,130V700M110,320H1330M110,510H1330"/></g>
-       <circle cx="720" cy="370" r="210" fill="url(#gGold)" data-r="halo"/><g data-r="spark">${sparkle(720,370,80)}</g>
-       <g data-r="focus" stroke="#ffc95c" stroke-width="6" fill="none"><path d="M610,310v-50h50M780,260h50v50M830,430v50h-50M660,480h-50v-50"/></g>`) +
-    div(120,70,1200,50,"font-size:28px;display:flex;justify-content:space-between","<span>⚡ AUTO</span><span style='color:#ffd27a'>● NIGHT</span><span>4:3</span>") +
-    div(170,575,1100,96,"background:rgba(10,14,30,.82);border:2px solid #665126;border-radius:50px;text-align:center;padding-top:18px;color:#ffe3a6","","lab","a nw") +
-    div(420,710,600,40,"font-size:26px;letter-spacing:4px;display:flex;justify-content:space-around","<span class='dim'>VIDEO</span><span style='color:#ffd27a'>PHOTO</span><span class='dim'>PORTRAIT</span>") +
-    svg(`<circle cx="720" cy="850" r="104" fill="none" stroke="#fff" stroke-width="8"/><circle cx="720" cy="850" r="84" fill="#fff8e6"/><circle data-r="burst" cx="720" cy="850" r="420" fill="url(#gGold)" opacity="0"/>`) +
-    div(250,800,100,100,"border-radius:22px;background:#1d2749") + div(1090,800,100,100,"border-radius:50%;background:#1d2749;font-size:52px;text-align:center;line-height:96px","⟲"),
-  draw(el,ts,t) { const r = el._r, s = line(1,ts);
-    r.lab.style.fontSize = fit(1,46,960) + "px";
-    htm(r.lab, "✦ " + esc(s) + caret(t));
-    const p = progress(1,ts);
-    att(r.halo,"opacity", .35 + .6*p + .05*amb(t,70));
-    att(r.spark,"transform", `translate(720 370) rotate(${amb(t,9)*20}) scale(${.8+.3*p+.08*amb(t,90)}) translate(-720 -370)`);
-    const f = 1.25 - .25*back((ts - SC[1].start)/.7);
-    att(r.focus,"transform", `translate(720 370) scale(${f}) translate(-720 -370)`);
-    const q = clamp((ts - (SC[1].end - SC[1].move))/.6);
-    att(r.burst,"opacity", q > 0 && q < 1 ? Math.sin(q*Math.PI) : 0);
-  }
-});
-
-/* 3 Lock screen */
-SCREENS.push({ name:"Lock Screen", bg:["#5f729b","#262f55"],
-  inFx(ts) { return clamp((ts - SC[2].start)/.55); },   // thumbnail appears as the flash clears
-  html: () => clip(3,-300,-225,2040,1530,0) +
-    div(-300,-225,2040,1530,"background:linear-gradient(180deg,rgba(26,34,66,.6),rgba(32,44,84,.3) 45%,rgba(12,16,40,.82))") +
-    statusBar() +
-    div(0,130,1440,50,"font-size:36px;text-align:center","Tuesday, a quiet night") +
-    div(0,180,1440,230,"font-size:200px;font-weight:200;text-align:center;letter-spacing:-4px","","clock","a nw") +
-    div(520,410,400,50,"font-size:30px;text-align:center;color:#cfe4ff","","frz") +
-    `<svg class="full" viewBox="0 0 1440 1080"><g data-r="flakes">${Array.from({length:34},(_,k)=>`<circle r="${3+rnd(k)*4}" fill="#eaf4ff" opacity=".7"/>`).join("")}</g></svg>` +
-    div(200,535,1040,290,"","","","card") +
-    div(248,568,600,40,"font-size:28px;color:#aebbe6","☁ Weather · now") +
-    div(248,628,650,170,"font-weight:600","","msg") +
-    clip(9,930,590,240,180,22) +
-    div(0,0,1440,1080,"background:#fff7e4","","flash"),
-  draw(el,ts,t) { const r = el._r, S = SC[2];
-    r.msg.style.fontSize = "52px"; htm(r.msg, esc(line(2,ts)) + caret(t));
-    const fz = S.w[6] ? S.w[6].start : S.end, ct = Math.min(ts, fz);
-    const sec = 7 + Math.floor(Math.max(0, ct - S.start)*2);
-    htm(r.clock, `11:11<span style="font-size:70px;color:${ts>=fz?'#bfe0ff':'#fff'}">:${String(sec).padStart(2,"0")}</span>`);
-    text(r.frz, ts >= fz ? "❄ time paused" : "");
-    Array.from(r.flakes.children).forEach((c,k) => {
-      att(c,"cx", rnd(k+5)*1440 + 30*Math.sin(ct*1.5+k));
-      att(c,"cy", (rnd(k+9)*1080 + ct*(40+rnd(k)*60)) % 1080);
-    });
-    const f = .94 * (1 - clamp((ts - S.start)/.55));
-    r.flash.style.opacity = f; r.flash.style.display = f > 0 ? "block" : "none";
-  }
-});
-
-/* 4 Weather */
-SCREENS.push({ name:"Weather", bg:["#656d80","#3d4459"],
-  inFx(ts) { return clamp((progress(3,ts) - .45)/.2); }, // moon appears once the clouds clear
-  html: () => statusBar() +
-    div(150,130,700,60,"font-size:44px;font-weight:600","Somewhere Quiet") +
-    div(150,190,500,200,"font-size:170px;font-weight:200","19°") +
-    div(150,390,700,40,"font-size:32px;opacity:.8","","cond") +
-    svg(`<circle cx="1060" cy="300" r="180" fill="url(#gGold)" data-r="sunglow"/><circle cx="1060" cy="300" r="92" fill="#ffd27a"/><circle cx="1032" cy="268" r="16" fill="#f4bd5c"/><circle cx="1096" cy="340" r="24" fill="#f4bd5c"/>
-      <g data-r="cl" fill="#cdd3e2"><g transform="translate(820 250)"><ellipse cx="160" cy="90" rx="220" ry="72"/><circle cx="110" cy="50" r="88"/><circle cx="230" cy="36" r="104"/></g></g>
-      <g data-r="cr" fill="#b4bccf"><g transform="translate(960 300)"><ellipse cx="160" cy="90" rx="200" ry="66"/><circle cx="120" cy="48" r="80"/><circle cx="220" cy="54" r="72"/></g></g>`) +
-    div(150,520,1150,100,"font-weight:700;text-shadow:0 3px 16px rgba(10,20,60,.55)","","ly","a nw") +
-    div(130,720,1180,240,"","","","card") +
-    ["Now","8 PM","9 PM","10 PM","11 PM","12 AM"].map((h,k) => div(160+k*190,748,170,200,"text-align:center;font-size:30px",
-      `<div class="dim">${h}</div><div style="font-size:60px;margin:16px 0">${k<2?"☁":"☾"}</div><div>${19-Math.floor(k/2)}°</div>`)).join(""),
-  draw(el,ts,t) { const r = el._r, p = progress(3,ts);
-    r.ly.style.fontSize = fit(3,68,1150) + "px"; htm(r.ly, esc(line(3,ts)) + caret(t));
-    r._bg.style.background = `linear-gradient(180deg,${mix("#656d80","#2f6fd6",p)} 1000px,${mix("#3d4459","#7fb0f0",p)} 2080px)`;
-    const e = ease(p);
-    att(r.cl,"transform",`translate(${-1150*e + 14*amb(t,8)} ${-20*e})`);
-    att(r.cr,"transform",`translate(${720*e + 14*amb(t,6)} ${70*e})`);
-    att(r.sunglow,"opacity", .15 + .7*p);
-    text(r.cond, p < .55 ? "Cloudy" : "Clearing · blue skies");
-  }
-});
-
-/* 5 Music player (drop) */
-SCREENS.push({ name:"Music Player", bg:["#0c1544","#1a2160"],
-  html: () => svg(stars(44,90) + `<circle cx="420" cy="430" r="470" fill="url(#gBlue)"/><circle cx="420" cy="430" r="360" fill="url(#gGold)" data-r="aura"/>
-      <g data-r="disc"><circle cx="420" cy="430" r="300" fill="#07091a" stroke="#ffca6b" stroke-width="4"/>${[272,244,216,188,160].map(q=>`<circle cx="420" cy="430" r="${q}" fill="none" stroke="#29305c" stroke-width="3"/>`).join("")}
-      <path d="M420,150 A280,280 0 0 1 700,430" fill="none" stroke="#8ea2ff" stroke-opacity=".35" stroke-width="34"/></g>`) +
-    `<div class="a" data-r="art" style="left:300px;top:310px;width:240px;height:240px">${clip(4,0,0,240,240,120)}</div>` +
-    statusBar() +
-    div(780,170,540,40,"font-size:28px;letter-spacing:6px;color:#ffd27a","NOW PLAYING") +
-    div(780,230,560,360,"font-size:68px;font-weight:800;line-height:1.14","","ly") +
-    div(780,600,540,6,"background:#2f3a77;border-radius:3px") + div(780,600,0,6,"background:#ffc55e;border-radius:3px","","bar") +
-    div(780,620,540,50,"font-size:52px;display:flex;justify-content:space-around","<span>⏮</span><span>⏸</span><span>⏭</span>") +
-    svg(`<g data-r="eq" fill="url(#gBar)">${Array.from({length:32},(_,k)=>`<rect x="${125+k*37.3}" width="25" rx="12" y="900" height="40"/>`).join("")}</g>`),
-  draw(el,ts,t) { const r = el._r, a = (t*150) % 360, b = beatPulse(t - CONFIG.drop);
-    htm(r.ly, esc(line(4,ts)) + caret(t));
-    att(r.disc,"transform",`rotate(${a} 420 430)`);
-    r.art.style.transform = `rotate(${a}deg) scale(${1+.03*b})`;
-    att(r.aura,"opacity", .25 + .5*b);
-    r.bar.style.width = 540*clamp((ts-SC[4].start)/(SC[4].end-SC[4].start)) + "px";
-    Array.from(r.eq.children).forEach((c,k) => {
-      const h = 30 + 130*Math.abs(Math.sin(k*.7+t*3.1)*Math.sin(k*.23-t*1.7)) + 90*b*(.5+.5*Math.sin(k*1.9));
-      att(c,"height",h.toFixed(1)); att(c,"y",(960-h).toFixed(1));
-    });
-  }
-});
-
-/* 6 Gallery */
-SCREENS.push({ name:"Photos", bg:["#18224a","#0e1431"],
-  html: () => div(130,90,800,70,"font-size:54px;font-weight:700","Night walks") + div(1010,110,300,40,"font-size:28px;text-align:right;color:#8fa4ff","Select") +
-    clip(6,130,190,560,420,26) + div(150,205,90,44,"font-size:24px;background:rgba(0,0,0,.55);border-radius:22px;text-align:center;line-height:44px","▶ 0:14") +
-    clip(5,710,190,300,200) + clip(6,1030,190,300,200) + clip(7,710,410,300,200) + clip(9,1030,410,300,200) +
-    clip(7,130,630,285,185) + clip(5,435,630,285,185) + clip(9,740,630,285,185) + clip(5,1045,630,285,185) +
-    div(130,845,1030,125,"","","","card") +
-    div(165,882,970,60,"font-weight:600","","cap","a nw") +
-    svg(`<circle cx="1250" cy="907" r="70" fill="#ffc15a"/><g stroke="#241600" stroke-width="7" fill="#241600"><path d="M1206,907 L1281,873 M1206,907 L1281,941" fill="none"/><circle cx="1206" cy="907" r="11"/><circle cx="1281" cy="873" r="11"/><circle cx="1281" cy="941" r="11"/></g>`),
-  draw(el,ts,t) { const r = el._r;
-    r.cap.style.fontSize = fit(5,48,930) + "px";
-    const ws = words(5);
-    htm(r.cap, ws.map((w,k) => { const v = typed(w,ts); if (!v) return "";
-      const on = ts < (ws[k+1] ? ws[k+1].start : w.start + w.dur);
-      return `<span style="background:${on?'#ffc15a':'transparent'};color:${on?'#1b1100':'#fff'};border-radius:8px">${esc(v)}</span>`; }).join(" ") + caret(t));
-  }
-});
-
-/* 7 Voice memo */
-SCREENS.push({ name:"Voice Memo", bg:["#131a40","#0a0d25"],
-  html: () => div(110,110,1220,1100,"background:#10163a;border-radius:60px;border:2px solid #2b3570") +
-    div(640,130,160,10,"background:#4a558f;border-radius:5px") +
-    div(0,175,1440,60,"font-size:44px;font-weight:600;text-align:center","New Recording 7") +
-    div(0,240,1440,40,"font-size:32px;text-align:center;color:#8e9bc4","","tm") +
-    svg(`<circle cx="720" cy="520" r="520" fill="url(#gBlue)" opacity=".4"/><path data-r="wave" stroke="#8aa2ff" stroke-width="7" stroke-linecap="round" fill="none"/><path data-r="wave2" stroke="#ffc968" stroke-width="3" fill="none"/><path d="M720,410V680" stroke="#ff6b6b" stroke-width="3"/>`) +
-    div(100,320,1240,100,"font-weight:700;text-align:center;text-shadow:0 2px 18px #050720","","ly","a nw") +
-    svg(`<circle cx="720" cy="850" r="112" fill="none" stroke="#aab6e8" stroke-width="7"/><circle cx="720" cy="850" r="90" fill="#ff4d5e"/>`),
-  draw(el,ts,t) { const r = el._r, b = beatPulse(t);
-    r.ly.style.fontSize = fit(6,80,1150) + "px"; htm(r.ly, esc(line(6,ts)) + caret(t));
-    const s = Math.max(0, ts - SC[6].start);
-    text(r.tm, "00:" + String(Math.floor(s)).padStart(2,"0") + "." + String(Math.floor(s*100)%100).padStart(2,"0"));
-    let d = "", d2 = "";
-    for (let x=170; x<=1270; x+=15) {
-      const env = Math.sin((x-170)/1100*Math.PI);
-      const a = 6 + env*(40+90*b)*Math.abs(Math.sin(x*.051+t*7)*Math.sin(x*.013-t*2.3)+.2);
-      d += `M${x},${(545-a).toFixed(1)}V${(545+a).toFixed(1)}`;
-      d2 += (d2?"L":"M") + x + "," + (545 + env*60*Math.sin(x*.022 - t*5)*(.4+b)).toFixed(1);
-    }
-    att(r.wave,"d",d); att(r.wave2,"d",d2);
-  }
-});
-
-/* 8 Home map */
-SCREENS.push({ name:"Home", bg:["#141c3c","#0c1129"],
-  html: () => svg(`<path d="M-200,190 C300,120 600,330 1000,210 S1500,90 1700,180" stroke="#1d3f66" stroke-width="80" fill="none"/>
-      <rect x="120" y="290" width="330" height="240" rx="30" fill="#153a3a"/>
-      <g stroke="#2c3869" stroke-width="24" fill="none"><path d="M-200,560H1700M-200,300H1700M250,-100V1200M520,-100V1200M930,-100V1200M1200,-100V1200M-100,-60L900,1100"/></g>
-      <circle data-r="ring" cx="720" cy="350" fill="none" stroke="#ffc968" stroke-width="5"/>
-      <circle cx="720" cy="350" r="200" fill="url(#gGold)"/><path d="M720,515 C690,455 610,430 610,345 A110,110 0 1 1 830,345 C830,430 750,455 720,515Z" fill="#ffc15a"/>`) +
-    clip(8,632,257,176,176,88) + statusBar() +
-    div(200,590,1040,370,"","","","card") +
-    div(250,630,940,80,"font-weight:800","","ly","a nw") +
-    div(250,720,700,40,"font-size:30px;color:#ffd27a","⌂ Home · 2 min away") +
-    div(250,800,330,110,"background:#263263;border-radius:28px;font-size:30px;padding:36px 30px","<span style='color:#ffd27a'>●</span> Lamp · warm") +
-    div(600,800,330,110,"background:#263263;border-radius:28px;font-size:30px;padding:36px 30px","<span style='color:#8fb4ff'>●</span> Door · safe") +
-    svg(`<circle cx="1110" cy="855" r="78" fill="#6f86ff"/><path d="M1050,900 L1038,945 L1085,928Z" fill="#6f86ff"/><g fill="#fff"><circle cx="1066" cy="855" r="6"/><circle cx="1154" cy="855" r="6"/></g>`),
-  draw(el,ts,t) { const r = el._r;
-    r.ly.style.fontSize = fit(7,56,930) + "px"; htm(r.ly, esc(line(7,ts)) + caret(t));
-    const q = (t*.8) % 1; att(r.ring,"r", 110 + 150*q); att(r.ring,"opacity", 1-q);
-  }
-});
-
-/* 9 Messages */
-const bubble = (y,k) => div(520,y,720,120,"transform-origin:100% 100%;display:flex;justify-content:flex-end",
-  `<div data-r="b${k}" style="background:#3f63e8;border-radius:56px 56px 14px 56px;padding:28px 48px;font-size:52px;font-weight:600;white-space:nowrap"></div>`,"w"+k) +
-  div(840,y+122,390,34,"font-size:25px;text-align:right;color:#8fb4ff","✓✓ Read","t"+k);
-SCREENS.push({ name:"Messages", bg:["#111840","#090c26"],
-  html: () => svg(stars(20,200)) + statusBar() +
-    div(620,90,200,90,"text-align:center;font-size:54px","<span style='display:inline-block;width:90px;height:90px;border-radius:45px;background:#2a3578;line-height:88px;color:#ffd27a'>✦</span>") +
-    div(520,188,400,40,"font-size:28px;text-align:center","Moonlight") +
-    div(200,240,520,100,"background:#222a56;border-radius:50px 50px 50px 14px;font-size:38px;padding:28px 42px","are you still awake?") +
-    bubble(365,0) + bubble(515,1) + bubble(665,2) +
-    div(200,840,940,130,"border:3px solid #37427c;border-radius:66px;background:#0f1535") +
-    div(250,880,300,50,"font-size:38px","Message","","a dim") +
-    div(1180,859,92,92,"border-radius:46px;background:#3f63e8;font-size:54px;text-align:center;line-height:90px","↑"),
-  draw(el,ts,t) { const r = el._r;
-    [[0,2],[2,4],[4,6]].forEach((g,k) => {
-      const first = SC[8].w[g[0]]; if (!first) return;
-      const last = words(8,g[0],g[1]).slice(-1)[0];
-      const p = clamp((ts - first.start)/.28);
-      htm(r["b"+k], esc(line(8,ts,g[0],g[1])) + "&nbsp;");
-      r["w"+k].style.opacity = p > 0 ? 1 : 0;
-      r["w"+k].style.transform = `scale(${.5 + .5*back(p)})`;
-      r["t"+k].style.opacity = ts > last.start + last.dur*.8 ? 1 : 0;
-    });
-  }
-});
-
-/* 10 Notes */
-SCREENS.push({ name:"Notes", bg:["#17183d","#100f2b"],
-  html: () => statusBar() +
-    div(130,128,300,50,"font-size:34px;color:#ffc15a","‹ Notes") +
-    div(130,185,900,40,"font-size:28px","Today, late night","","a dim") +
-    Array.from({length:6},(_,k)=>div(130,330+k*125,1180,2,"background:#2b2c5e")).join("") +
-    div(150,255,1160,70,"font-weight:600","","l1","a nw") +
-    div(150,495,720,80,"font-size:66px;font-weight:700;text-align:right","","l2","a nw") +
-    div(150,620,720,80,"font-size:66px;font-weight:700;text-align:right","","l3","a nw") +
-    div(950,530,330,330,"font-size:200px;color:#ffc15a;opacity:.35;text-align:center","♫","note"),
-  draw(el,ts,t) { const r = el._r, w = SC[9].w;
-    const hurt = w[11], song = w[14]; if (!hurt || !song) return;
-    r.l1.style.fontSize = fit(9,56,1140,0,8) + "px"; htm(r.l1, esc(line(9,ts,0,8)) + (ts < w[8].start ? caret(t) : ""));
-    const k = clamp((ts - song.start)/.45), v = typed(hurt,ts);
-    htm(r.l2, ghost(9,ts,8,11) + ` <span style="position:relative;display:inline-block;background:rgba(255,183,60,${.55*k});border-radius:10px;padding:0 6px;margin:0 -6px">${esc(v)}<i class="g">${esc(hurt.text.slice(v.length))}</i><span style="position:absolute;left:0;top:54%;height:8px;width:${100*k}%;background:#ffb43f;border-radius:4px"></span></span>`);
-    const sv = typed(song,ts);
-    htm(r.l3, ghost(9,ts,12,14) + ` <span style="color:#ffd27a">${esc(sv)}<i class="g">${esc(song.text.slice(sv.length))}</i></span>`);
-    r.note.style.opacity = .15 + .7*k; r.note.style.transform = `translateY(${12*amb(t,30)}px) scale(${.8+.2*k})`;
-  }
-});
-
-/* 11 Home screen */
-const GLYPH = {
-  crown:'<path d="M15,70 L10,28 L33,48 L50,20 L67,48 L90,28 L85,70Z"/><rect x="15" y="76" width="70" height="8"/>',
-  stage:'<rect x="40" y="14" width="20" height="38" rx="10"/><path d="M28,40 a22,24 0 0 0 44,0 M50,64 V84 M32,86 H68" fill="none" stroke="#fff" stroke-width="7"/>',
-  crowd:'<circle cx="50" cy="32" r="13"/><circle cx="22" cy="44" r="10"/><circle cx="78" cy="44" r="10"/><path d="M28,80 a22,28 0 0 1 44,0Z"/><path d="M4,80 a18,22 0 0 1 26,-18 L24,80Z M96,80 a18,22 0 0 0 -26,-18 L76,80Z"/>',
-  cheers:'<path d="M18,30 H46 L40,58 H24Z M54,30 H82 L76,58 H60Z M30,58 h5 V80 h-5Z M66,58 h5 V80 h-5Z M20,80 H45 v5 H20Z M56,80 H81 v5 H56Z M47,10 h6 v12 h-6Z"/>',
-  clock:'<path d="M50,20 V50 L70,62" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-width="7"/>',
-  cam:'<rect x="12" y="30" width="76" height="52" rx="10"/><rect x="34" y="18" width="32" height="16" rx="5"/><circle cx="50" cy="56" r="17" fill="#27306a"/>',
-  map:'<path d="M14,22 L38,14 L62,24 L86,16 V78 L62,86 L38,76 L14,84Z"/>',
-  cloud:'<circle cx="38" cy="54" r="20"/><circle cx="60" cy="46" r="24"/><rect x="18" y="54" width="66" height="22" rx="11"/>',
-  mail:'<rect x="12" y="26" width="76" height="50" rx="7"/><path d="M14,30 L50,56 L86,30" fill="none" stroke="#27306a" stroke-width="6"/>',
-  note:'<rect x="22" y="14" width="56" height="72" rx="8"/><path d="M32,32 H68 M32,48 H68 M32,64 H54" stroke="#b97a12" stroke-width="6"/>',
-  dot:'<circle cx="50" cy="50" r="26"/>'
+var CONFIG={
+  end:234,
+  useFootage:false, // true lets setSource() replace the drawn couple
+  clips:Array.from({length:10},(_,i)=>`footage/clip${i+1}.png`),
+  choruses:[[61,99],[152,190]],
+  // [start, end, lyric] in seconds. Screens cycle automatically.
+  scenes:[
+    [0,12,""],
+    // Verse 1
+    [12,16,"I found the stars inside your eyes"],
+    [16,21,"A quiet spark that never dies"],
+    [21,25,"You smiled – the world just frozen in time"],
+    [25,28,"Like fate had written every line"],
+    [28,32,"We walked together, soft and slow"],
+    [32,38,"Where love would rise and gently glow"],
+    // Pre-Chorus 1
+    [38,44,"We were just kids with hearts of free"],
+    [44,50,"You looked and gave your soul to me"],
+    [50,55,"No need for signs of perfect cue"],
+    [55,61,"Just cloudy skies that turned to blue"],
+    // Chorus 1
+    [61,67,"Now I'm dancing in the dark, with you between my arms"],
+    [67,71,"No need for lights or golden charms"],
+    [71,76,"Barefoot on the grass, just you and me"],
+    [76,80,"A moment lost in melody"],
+    [80,85,"You held me like I'm all you know"],
+    [85,90,"And I've been yours since long ago"],
+    [90,95,"No need for gold or silver prize"],
+    [95,103,"Just your warm touch and those bright eyes"],
+    // Verse 2
+    [103,109,"I found a home inside your touch"],
+    [109,113,"Where even silence speaks so much"],
+    [113,117,"You held me close when things felt wrong"],
+    [117,121,"And turned the hurt into a song"],
+    [121,125,"We walked together in hand in hand"],
+    [125,131,"Like waves that crash but still will stand"],
+    // Pre-Chorus 2
+    [131,137,"We've climbed through storms and kept our pace"],
+    [137,142,"No need to win some foolish race"],
+    [142,147,"No crown, no stage, no crowd, no cheers"],
+    [147,152,"Just whispered love across the years"],
+    // Chorus 2
+    [152,157,"Now I'm dancing in the dark, with you between my arms"],
+    [157,162,"No thunder loud, no grand alarms"],
+    [162,166,"Just you, the stars, and soft night breeze"],
+    [166,170,"Our story written through the leaves"],
+    [170,175,"You kissed me like I'm all you need"],
+    [175,180,"And I gave in without a plea"],
+    [180,185,"I don't want dreams wrapped up in ties"],
+    [185,194,"Just your soft heart and truthful eyes"],
+    // Bridge
+    [194,200,"We won't need maps to find our way"],
+    [200,205,"Your love will guide me night and day"],
+    [205,210,"And if the world forgets our names"],
+    [210,216,"We'll still burn bright like steady flames"],
+    // Final Chorus and Outro
+    [216,220,"So I'll keep dancing through the night"],
+    [220,224,"With you beneath the pale moon's lights"],
+    [224,228,"We'll write a tale, no need for fame"],
+    [228,234,"Just love that doesn't fade or change"]
+  ]
 };
-const ICONS = [
-  ["crown",210,440,"#8a6d2f",1],["stage",975,440,"#7a3f8f",3],["crowd",465,870,"#2f6e8a",5],["cheers",975,870,"#8a3f55",7],
-  ["clock",720,440,"#3a4488",-1],["cam",1230,440,"#444b70",-1],["map",210,650,"#2f7a5c",-1],["cloud",465,650,"#3b73b8",-1],["mail",975,650,"#3b56c4",-1],
-  ["dot",1230,650,"#5a3b8f",-1],["clock",210,870,"#31386e",-1],["mail",720,870,"#2d6a7c",-1],["map",1230,870,"#665028",-1]
+var CLIPS=CONFIG.clips.slice();
+
+const $=id=>document.getElementById(id);
+const stage=$('stage'),g=stage.getContext('2d');
+const NAMES=['Search','Camera','Lock Screen','Weather','Music','Photos','Voice Memo','Home Map','Messages','Star Map'];
+const media=[],slots=NAMES.map((_,i)=>{
+  const c=document.createElement('canvas');
+  c.dataset.clip=i+1;c.width=1040;c.height=460;$('sources').appendChild(c);return c;
+});
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const mix=(a,b,w,al=1)=>`rgba(${a.map((v,i)=>v+(b[i]-v)*w|0)},${al})`;
+const rand=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
+const fmt=s=>`${s/60|0}:${String(s%60|0).padStart(2,'0')}`;
+let T=0,W=0,ACC='';
+
+function box(x,y,w,h,r,fill,stroke){
+  g.beginPath();g.moveTo(x+r,y);
+  g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
+  if(fill){g.fillStyle=fill;g.fill()}
+  if(stroke){g.strokeStyle=stroke;g.lineWidth=3;g.stroke()}
+}
+function text(s,x,y,size,color='#fff6e8',align='center',weight=500){
+  g.font=`${weight} ${size}px system-ui,sans-serif`;g.textAlign=align;g.textBaseline='middle';g.fillStyle=color;g.fillText(s,x,y);
+}
+function dot(x,y,r,c){g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=c;g.fill()}
+function line(pts,c,w=4){g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.strokeStyle=c;g.lineWidth=w;g.stroke()}
+
+// [pose, x, ground y, size, scenery] for each of the 10 screens
+const ART=[
+  ['sit',520,440,.82,'stars'],['gaze',520,425,1,'fireflies'],['stand',210,430,.95,'moon'],
+  ['stand',690,425,1,'grass'],['dance',520,425,1,'glow'],['dance',520,425,1,'moon'],
+  ['sit',520,425,.85,'window'],['walk',520,425,1,'path'],['gaze',520,430,.95,'sparkles'],['hold',520,430,.95,'stars']
 ];
-const tile = (cx,cy,s,c,g) => `<svg style="position:absolute;left:${cx-s/2}px;top:${cy-s/2}px" width="${s}" height="${s}" viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="${c}"/><g transform="translate(18 18) scale(.64)" fill="#fff">${GLYPH[g]}</g></svg>`;
-SCREENS.push({ name:"Home Screen", bg:["#171746","#0a0a25"],
-  html: () => svg(stars(36,300)) + statusBar() +
-    div(150,130,1140,190,"","","","card") +
-    div(195,150,500,36,"font-size:26px;color:#8e9bc4;letter-spacing:4px","TONIGHT") +
-    div(195,212,1060,80,"font-weight:700","","ly","a nw") +
-    ICONS.map(ic => `<div class="a" data-g="ic" style="left:0;top:0;width:0;height:0;transform-origin:${ic[1]}px ${ic[2]}px">${tile(ic[1],ic[2],170,ic[3],ic[0])}</div>`).join("") +
-    `<div class="a" data-r="notes" style="left:0;top:0">${tile(465,440,200,"#d99a2b","note")}</div>` +
-    svg(`<circle data-r="heart" cx="720" cy="650" r="200" fill="url(#gGold)"/>`) +
-    div(610,540,220,220,"border-radius:56px;background:linear-gradient(160deg,#ffcf6e,#e2557a)") +
-    svg(`<path d="M720,738 C650,695 632,660 632,620 C632,570 690,553 720,592 C750,553 808,570 808,620 C808,660 790,695 720,738Z" fill="#fff"/>`),
-  draw(el,ts,t) { const r = el._r, S = SC[10];
-    r.ly.style.fontSize = fit(10,60,1050) + "px"; htm(r.ly, esc(line(10,ts)) + caret(t));
-    el._g.ic.forEach((n,k) => {
-      const idx = ICONS[k][4];
-      const from = idx >= 0 ? (S.w[idx] ? S.w[idx].start : S.end) : S.start + S.lead + .5 + (k-4)*.26;
-      const p = clamp((ts - from - .15)/.8);
-      n.style.opacity = 1 - p;
-      n.style.transform = `rotate(${ts > from && p < 1 ? Math.sin(ts*45+k)*5 : 0}deg) scale(${1-.45*p})`;
-    });
-    r.notes.style.opacity = this.childFx(ts);
-    att(r.heart,"opacity", .35 + .55*beatPulse(t));
-  },
-  childFx(ts) { const w = SC[10].w[7]; return w ? 1 - clamp((ts - w.start)/.6) : 1; }
-});
-
-/* 12 Star map */
-SCREENS.push({ name:"Star Map", bg:["#0c0e36","#050620"],
-  html: () => svg(stars(90,400) +
-      `<g data-r="con" stroke="#9fc0ff" stroke-width="3" fill="none" stroke-opacity=".75">
-        <path pathLength="100" d="M130,250 L260,170 L390,235 L520,150"/><path pathLength="100" d="M900,160 L1030,250 L1180,190 L1300,300 L1210,400"/>
-        <path pathLength="100" d="M150,620 L290,560 L360,690 L250,790 L150,620"/><path pathLength="100" d="M1090,590 L1230,640 L1170,760 L1310,850"/></g>
-       <g fill="#eaf2ff">${[[130,250],[260,170],[390,235],[520,150],[900,160],[1030,250],[1180,190],[1300,300],[1210,400],[150,620],[290,560],[360,690],[250,790],[1090,590],[1230,640],[1170,760],[1310,850]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="8"/>`).join("")}</g>
-       <g data-r="wind" stroke="#7f9cf0" stroke-width="2" fill="none" stroke-opacity=".4"><path d="M100,500 q160,-40 320,0 t320,0 t320,0 t320,0"/><path d="M60,560 q180,40 360,0 t360,0 t360,0"/></g>
-       <text fill="#f2f6ff" font-weight="700" data-r="lyt"><textPath href="#pArc" startOffset="2%" data-r="ly"></textPath></text>
-       <circle cx="720" cy="720" r="190" fill="#0d1242" stroke="#9fb4ff" stroke-width="5"/><circle cx="720" cy="720" r="160" fill="none" stroke="#4553a8" stroke-width="12" stroke-dasharray="3 22"/>
-       <g data-r="needle"><path d="M720,570 L742,665 H698Z" fill="#ffc15a"/><path d="M720,870 L742,775 H698Z" fill="#8ea2ff"/></g>
-       <circle cx="720" cy="720" r="70" fill="#1a2160" stroke="#ffc15a" stroke-width="4"/>
-       <g fill="#cfd9ff" font-size="30" text-anchor="middle"><text x="720" y="515">N</text><text x="720" y="945">S</text><text x="505" y="730">W</text><text x="935" y="730">E</text></g>`) + statusBar(),
-  draw(el,ts,t) { const r = el._r, p = progress(11,ts);
-    att(r.lyt,"font-size", fit(11,58,1050,0,99,.52));
-    text(r.ly, line(11,ts));
-    Array.from(r.con.children).forEach((c,k) => { att(c,"stroke-dasharray","100 100"); att(c,"stroke-dashoffset", 100*(1-clamp(p*1.6 - k*.18))); });
-    att(r.wind,"transform",`translate(${60*amb(t,11)} ${14*amb(t,17)})`);
-    att(r.needle,"transform",`rotate(${35*amb(t,13) + 8*amb(t,40)} 720 720)`);
+const R=(x,c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
+function glow(x,a,b,r,c){const q=x.createRadialGradient(a,b,0,a,b,r);q.addColorStop(0,c);q.addColorStop(1,'rgba(255,180,70,0)');R(x,q,a-r,b-r,r*2,r*2)}
+// A shaded block: front colour, darker side, golden rim on top and outer edge
+function cube(x,c,a,b,w,h,side){
+  R(x,c,a,b,w,h);
+  R(x,'rgba(30,10,35,.28)',side>0?a:a+w*.78,b,w*.22,h);
+  R(x,'rgba(255,210,110,.9)',side>0?a+w-4:a,b,4,h);R(x,'rgba(255,225,150,.65)',a,b,w,3);
+}
+function person(x,girl,side,pose,t,bare){
+  // side: -1 = left figure, 1 = right figure
+  const skin=girl?'#f1bd98':'#dca078',hair=girl?'#8a3f32':'#38251f',top=girl?'#c9577c':'#31778a',leg=girl?'#f1bd98':'#343a69';
+  const sit=pose==='sit',walk=pose==='walk'?Math.sin(t*5+(girl?3:0)):0;
+  const hip=sit?-32:-88,neck=hip-92;
+  [-1,1].forEach(d=>{
+    if(sit){cube(x,leg,d*16-14,hip,28,32,side);cube(x,bare?skin:'#2a2038',d*18-17,-12,34,14,side)}
+    else{x.save();x.translate(d*15,hip);x.rotate(walk*d*.28);cube(x,leg,-14,0,28,82,side);cube(x,bare?skin:'#2a2038',-15,76,30,12,side);x.restore()}
+  });
+  if(girl)cube(x,hair,-49,neck-78,98,128,side);
+  cube(x,top,-32,neck,64,girl?70:94,side);
+  if(girl){cube(x,top,-39,neck+66,78,24,side);cube(x,'#e88ca0',-44,neck+86,88,14,side)}
+  else R(x,'#e9d9b8',-5,neck+4,10,36);
+  [-1,1].forEach(d=>{
+    const inner=d===-side;let a=-d*.08;
+    if(inner&&pose==='dance')a=-d*1.25;else if(inner&&pose!=='gaze')a=-d*.62;else if(pose==='gaze'&&inner)a=-d*.9;
+    x.save();x.translate(d*40,neck+8);x.rotate(a);cube(x,top,-11,0,22,52,side);cube(x,skin,-11,52,22,28,side);x.restore();
+  });
+  x.save();x.translate(0,neck);x.rotate(-side*(pose==='walk'?.03:.08)+Math.sin(t*1.8+side)*.025);
+  cube(x,skin,-44,-86,88,86,side);
+  cube(x,hair,-47,-92,94,28,side);R(x,hair,-47,-66,girl?18:14,girl?52:24);R(x,hair,girl?29:33,-66,girl?18:14,girl?52:24);
+  R(x,hair,-30,-66,24,10);R(x,hair,8,-66,16,6);
+  const blink=(t+(girl?1.3:0))%3.6<.13,look=-side*4;
+  [-20,20].forEach(e=>{
+    if(blink){R(x,'#4a2430',e-11,-36,22,4);return}
+    R(x,'#fff8f0',e-11,-46,22,20);R(x,girl?'#6b3b9a':'#245b8c',e-7+look,-44,14,18);
+    R(x,'#160d22',e-4+look,-40,8,12);R(x,'#fff',e-4+look,-43,5,5);
+    if(girl)R(x,'#3b1c24',e-13,-50,26,4);
+  });
+  R(x,'rgba(240,95,110,.55)',-37,-23,15,8);R(x,'rgba(240,95,110,.55)',22,-23,15,8);
+  R(x,'#8f3f48',-8,-14,16,5);R(x,'#8f3f48',-11,-17,5,4);R(x,'#8f3f48',6,-17,5,4);
+  if(girl){R(x,'#ffd56b',22,-90,18,18);R(x,'#fff2bd',27,-85,8,8)}
+  x.restore();
+}
+function art(x,i){
+  const t=T,[pose,cx,gy,s,set]=ART[i],beat=Math.pow(1-(t*1.8%1),3);
+  const sky=x.createLinearGradient(0,0,0,460);
+  sky.addColorStop(0,mix([7,12,42],[58,25,45],W));sky.addColorStop(1,mix([45,62,125],[205,122,55],W));
+  R(x,sky,0,0,1040,460);
+  for(let n=0;n<75;n++)R(x,`rgba(255,240,205,${.3+.6*Math.abs(Math.sin(t*1.5+n))})`,rand(n+i*31)*1040,rand(n+i*13+5)*320,n%9?3:6,n%9?3:6);
+  if(set==='stars'){const p=t%6/1.2;if(p<1)R(x,`rgba(255,240,200,${1-p})`,150+p*600,40+p*100,80,4)}
+  if(set==='moon'){glow(x,cx,190,260,'rgba(255,225,150,.55)');x.fillStyle='#ffedb8';x.beginPath();x.arc(cx,190,145,0,7);x.fill();[[-60,-50,34],[45,20,26],[-20,65,18]].forEach(([a,b,w])=>R(x,'#ecd191',cx+a,190+b,w,w))}
+  else{R(x,'#fff0c4',900,45,64,64);glow(x,932,77,130,'rgba(255,225,150,.35)')}
+  if(set==='grass')for(let n=0;n<4;n++){const a=(n*310+t*14)%1300-180;R(x,'rgba(180,195,235,.28)',a,70+n%2*55,150,28);R(x,'rgba(180,195,235,.28)',a+35,45+n%2*55,70,28)}
+  for(let n=0;n<17;n++){const h=40+rand(n+i)*75;R(x,mix([14,26,58],[84,43,42],W),n*65,gy-30-h,66,h+80)}
+  if(set==='window'){
+    R(x,'#4a2a2c',0,0,1040,460);R(x,'#ffc36b',260,45,520,310);R(x,sky,278,63,484,274);
+    for(let n=0;n<30;n++)R(x,'#fff0c4',290+rand(n)*450,75+rand(n+2)*190,4,4);
+    R(x,'#8a5035',513,63,14,274);R(x,'#8a5035',278,190,484,12);
+    [200,780].forEach(a=>R(x,'#9d3f50',a,35,60,340));glow(x,130,280,230,'rgba(255,170,70,.55)');R(x,'#ffd77a',105,255,50,65);
   }
-});
-
-/* 13 Navigation */
-SCREENS.push({ name:"Navigation", bg:["#0a0b2e","#04041a"],
-  html: () => svg(`<g stroke="#171b4a" stroke-width="10" fill="none"><path d="M-100,420L600,300L1000,-60M200,1150L520,760L-100,620M900,1150L1020,720L1540,600M1020,720L800,520"/></g>
-      <use href="#pRoad" fill="none" stroke="#1c2257" stroke-width="150" stroke-linecap="round"/>
-      <use href="#pRoad" fill="none" stroke="#6f7dff" stroke-width="22" stroke-opacity=".5"/>
-      <use href="#pRoad" data-r="dash" fill="none" stroke="#ffd27a" stroke-width="8" stroke-dasharray="44 38"/>
-      <circle cx="1360" cy="140" r="330" fill="url(#gBlue)" opacity=".25"/>
-      <circle cx="800" cy="520" r="130" fill="url(#gGold)"/><circle cx="800" cy="520" r="62" fill="#ffc15a" stroke="#fff3d0" stroke-width="6"/>
-      <text fill="#fff" font-weight="700" data-r="lyt" style="paint-order:stroke" stroke="#05061f" stroke-width="10"><textPath href="#pRoad" startOffset="8%"><tspan dy="-88" data-r="ly"></tspan></textPath></text>`) +
-    statusBar() +
-    div(130,120,650,120,"","","","card") + div(170,150,600,60,"font-size:36px;line-height:60px","↑ Keep going · no map needed") +
-    div(840,850,470,120,"","","","card") + div(880,880,420,60,"font-size:36px;line-height:60px","<b style='color:#ffd27a'>With you</b> · no ETA"),
-  draw(el,ts,t) { const r = el._r;
-    att(r.lyt,"font-size", fit(12,64,1200,0,99,.52));
-    text(r.ly, line(12,ts));
-    att(r.dash,"stroke-dashoffset", -(t*130) % 82);
+  const ground=set==='window'?'#7a452f':set==='glow'?'#3a2447':mix([29,72,69],[105,91,42],W);
+  R(x,ground,0,gy,1040,460-gy);R(x,'rgba(255,205,110,.55)',0,gy,1040,5);
+  if(set==='grass'||set==='stars'||set==='fireflies')for(let n=0;n<65;n++){const a=n*16+rand(n)*9;R(x,n%3?'#4f9474':'#88bd78',a+Math.sin(t*2+n)*2,gy-8-rand(n+4)*13,5,24)}
+  if(set==='path'){R(x,'#8b705f',0,gy+7,1040,22);[130,880].forEach(a=>{R(x,'#35273a',a,gy-170,12,170);glow(x,a+6,gy-175,110,'rgba(255,190,80,.6)');R(x,'#ffd77a',a-12,gy-195,36,40)})}
+  glow(x,cx,gy-130,(set==='glow'?330:230)+25*beat,set==='glow'?'rgba(255,190,75,.7)':'rgba(255,190,90,.3)');
+  R(x,'rgba(0,0,0,.28)',cx-140*s,gy-4,280*s,12);
+  const dance=pose==='dance',sway=dance?Math.sin(t*2.8)*.07:0;
+  x.save();x.translate(cx+(dance?Math.sin(t*1.4)*22:0),gy);x.scale(s,s);x.rotate(sway);
+  [-1,1].forEach(side=>{
+    const gap=dance?52:pose==='gaze'?78:66;
+    x.save();x.translate(side*gap,pose==='sit'?0:-Math.abs(Math.sin(t*2.8+side))*(pose==='walk'?7:4));
+    person(x,side>0,side,pose,t,set==='grass');x.restore();
+  });
+  x.restore();
+  for(let n=0;n<22;n++){
+    const a=rand(n+i)*1040+Math.sin(t*.8+n)*25,b=120+rand(n+40)*290+Math.cos(t+n)*18;
+    if(set==='fireflies'||set==='grass'||n<8){glow(x,a,b,18,'rgba(255,230,120,.8)');R(x,'#fff3a8',a-2,b-2,5,5)}
+    if(set==='sparkles'&&n<12){const q=4+6*Math.abs(Math.sin(t*3+n));R(x,'#fff1bd',a-q,b-1,q*2,3);R(x,'#fff1bd',a-1,b-q,3,q*2)}
   }
-});
-
-/* 14 Control centre */
-SCREENS.push({ name:"Control Centre", bg:["#100e30","#1c1230"],
-  html: () => statusBar() +
-    svg(`<circle data-r="flare" cx="720" cy="600" fill="url(#gGold)"/>`) +
-    div(120,170,440,720,"font-weight:800;line-height:1.25;font-size:84px","","ly") +
-    div(610,150,220,780,"border-radius:80px;background:rgba(55,58,105,.85);overflow:hidden","<div data-r='fill' style='position:absolute;left:0;bottom:0;width:220px;background:linear-gradient(#fff0c4,#ffab3a)'></div>") +
-    svg(`<g stroke="#4a2c00" stroke-width="9" stroke-linecap="round" fill="none"><circle cx="720" cy="600" r="92" fill="#ffe4a0"/><path d="M720,478v-30M720,722v30M598,600h-30M842,600h30M634,514l-21,-21M806,686l21,21M634,686l-21,21M806,514l21,-21"/></g>`) +
-    [[890,170,"✈"],[1110,170,"◉"],[890,390,"☾"],[1110,390,"⟲"]].map(p => div(p[0],p[1],200,200,"border-radius:56px;background:rgba(60,66,120,.7);font-size:70px;text-align:center;line-height:200px",p[2])).join("") +
-    div(890,610,420,320,"","","","card") + div(920,640,360,40,"font-size:28px","Flashlight","","a dim") +
-    svg(`<g data-r="flame"><path d="M1100,890 C1030,880 1020,810 1062,765 C1070,800 1090,800 1090,790 C1080,740 1110,710 1135,685 C1130,740 1190,770 1180,830 C1172,875 1140,892 1100,890Z" fill="#ffab3a"/><path d="M1102,882 C1070,875 1068,840 1098,810 C1108,835 1140,840 1136,860 C1130,878 1115,884 1102,882Z" fill="#fff0c4"/></g>`),
-  draw(el,ts,t) { const r = el._r, p = progress(13,ts);
-    htm(r.ly, words(13).map(w => { const v = typed(w,ts);
-      return `<span style="color:#ffd988;text-shadow:0 0 26px #ff9d2e">${esc(v)}</span><span style="color:rgba(190,196,240,.16)">${esc(v.length < w.text.length ? w.text.slice(v.length) : "")}</span>`; }).join(" "));
-    r.fill.style.height = (14 + 80*p) + "%";
-    att(r.flare,"r", 180 + 420*p + 30*beatPulse(t));
-    att(r.flare,"opacity", .2 + .7*p);
-    att(r.flame,"transform",`translate(1100 890) scale(${1+.05*Math.sin(t*9)} ${1+.1*Math.sin(t*13)}) translate(-1100 -890)`);
+  if(pose==='gaze'||dance)for(let n=0;n<3;n++){
+    const p=(t*.3+n/3)%1;x.fillStyle=`rgba(255,135,155,${1-p})`;x.font='36px system-ui';x.textAlign='center';x.fillText('♥',cx+Math.sin(p*7+n)*30,gy-270*s-p*90);
   }
-});
+}
+function drawSlot(i){
+  const c=slots[i],x=c.getContext('2d'),m=media[i];
+  const mw=m&&(m.videoWidth||m.naturalWidth),mh=m&&(m.videoHeight||m.naturalHeight);
+  if(mw){
+    const s=Math.max(c.width/mw,c.height/mh);
+    x.drawImage(m,(c.width-mw*s)/2,(c.height-mh*s)/2,mw*s,mh*s);
+  }else art(x,i);
+}
 
-/* 15 Calendar / memories */
-SCREENS.push({ name:"Memories", bg:["#121040","#080724"],
-  html: () => svg(stars(60,500,500) + `<circle cx="1130" cy="220" r="230" fill="url(#gBlue)"/><circle cx="1130" cy="220" r="115" fill="url(#gMoon)"/>
-      <g fill="#b9c3e6" opacity=".6"><circle cx="1090" cy="185" r="22"/><circle cx="1165" cy="250" r="30"/><circle cx="1105" cy="272" r="12"/><circle cx="1170" cy="170" r="10"/></g>`) +
-    statusBar() +
-    div(140,130,700,70,"font-size:56px;font-weight:700","Memories") +
-    div(140,210,700,40,"font-size:30px","December · nights","","a dim") +
-    ["M 7","T 8","W 9","T 10","F 11","S 12","S 13"].map((d,k) => div(140+k*112,270,96,96,`border-radius:30px;text-align:center;line-height:96px;font-size:30px;background:${k===5?'#ffc15a':'#22264f'};color:${k===5?'#1d1200':'#cfd6ff'}`,d)).join("") +
-    `<div class="a" data-r="float" style="left:0;top:0;width:1440px;height:1080px">` +
-      div(120,400,1200,600,"","","","card") +
-      div(175,438,1100,70,"font-weight:700","","l1","a nw") + div(175,514,1100,70,"font-weight:700;color:#ffd98e","","l2","a nw") +
-      clip(10,170,620,350,300,30,"box-shadow:0 0 26px rgba(255,193,90,.6)") + clip(4,545,620,350,300,30,"box-shadow:0 0 26px rgba(130,160,255,.6)") + clip(6,920,620,350,300,30,"box-shadow:0 0 26px rgba(255,193,90,.6)") +
-      div(175,940,900,36,"font-size:28px","9:30 PM · one slow song, two of us","","a dim") +
-    `</div>`,
-  draw(el,ts,t) { const r = el._r, w = SC[14].w;
-    r.l1.style.fontSize = fit(14,54,1080,0,7) + "px"; r.l2.style.fontSize = fit(14,54,1080,7,99) + "px";
-    htm(r.l1, esc(line(14,ts,0,7)) + (w[7] && ts < w[7].start ? caret(t) : ""));
-    htm(r.l2, esc(line(14,ts,7,99)) + (w[7] && ts >= w[7].start ? caret(t) : ""));
-    r.float.style.transform = `translateY(${9*amb(t,19)}px)`;
-  }
-});
+function setSource(index,url,isImage){
+  if(!CONFIG.useFootage)return Promise.resolve(true); // keep the built-in couple
+  return new Promise(done=>{
+    const m=isImage?new Image():document.createElement('video');
+    const ok=()=>{media[index]=m;CLIPS[index]=url;drawSlot(index);render();done(true)};
+    m.onerror=()=>done(false);
+    if(isImage)m.onload=ok;
+    else{m.muted=true;m.loop=true;m.playsInline=true;m.preload='auto';m.onloadeddata=ok}
+    m.src=url;
+  });
+}
 
-/* 16 Wall of every screen */
-const CELL = k => ({ x:108 + (k%4)*312, y:[30,262,626,858][Math.floor(k/4)], w:288 });
-const WALL_ORDER = [1,2,3,4,5,14,6,7,8,9,0,10,11,12,13];   // screen index in each grid cell
-SCREENS.push({ name:"Every screen", bg:["#080724","#03021a"], frame:{cx:720,cy:540,k:.95},
-  html: () => svg(stars(80,600)) +
-    Array.from({length:16},(_,k) => { const c = CELL(k); return div(c.x-6,c.y-6,c.w+12,228,"border-radius:14px;background:#171b45;box-shadow:0 0 22px rgba(255,190,90,.35)") + `<div class="a" data-r="c${k}" style="left:${c.x}px;top:${c.y}px;width:288px;height:216px;overflow:hidden"></div>`; }).join("") +
-    div(108,494,1224,116,"background:#141a48;border:3px solid #c99745;border-radius:60px;box-shadow:0 0 40px rgba(255,180,70,.45)") +
-    div(108,522,1224,70,"font-weight:700;text-align:center;color:#ffe2a4","","ly","a nw"),
-  draw(el,ts,t) { const r = el._r;
-    r.ly.style.fontSize = fit(15,56,1100) + "px"; htm(r.ly, "♥ " + esc(line(15,ts)) + caret(t));
-  }
-});
+function photo(i,x,y,w,h,r=24){drawSlot(i);g.save();box(x,y,w,h,r);g.clip();
+  const s=Math.max(w/1040,h/460);g.drawImage(slots[i],x+(w-1040*s)/2,y+(h-460*s)/2,1040*s,460*s);g.restore()}
 
-/* =====================  JOINS  =====================
-   type "in" : next screen sits inside this one, camera zooms in
-   type "out": this screen sits inside the next one, camera pulls out
-   slot      : [x, y, width] in the outer screen (height = width * .75)  */
-const cellSlot = screen => { const c = CELL(WALL_ORDER.indexOf(screen)); return [c.x,c.y,c.w]; };
-const JOINS = [
-  { type:"in",  slot:[672,579,96] },              // 1→2  brightest star
-  { type:"in",  slot:[665,808.75,110] },          // 2→3  shutter
-  { type:"in",  slot:[930,590,240] },             // 3→4  notification card
-  { type:"in",  slot:[1032,279,56], spin:360, pan:.3 }, // 4→5  moon: the DROP
-  { type:"out", slot:[130,190,560] },             // 5→6  player is a gallery tile
-  { type:"in",  slot:[1218,883,64] },             // 6→7  share
-  { type:"in",  slot:[670,812.5,100] },           // 7→8  record dot
-  { type:"in",  slot:[1075,828.75,70] },          // 8→9  chat bubble
-  { type:"in",  slot:[645,848.75,150] },          // 9→10 message box
-  { type:"out", slot:[381,377,168] },             // 10→11 Notes becomes an icon
-  { type:"in",  slot:[675,616.25,90] },           // 11→12 heart icon
-  { type:"in",  slot:[675,686.25,90] },           // 12→13 compass
-  { type:"in",  slot:[760,490,80] },              // 13→14 road marker
-  { type:"in",  slot:[672,564,96] },              // 14→15 light
-  { type:"out", slot:cellSlot(14) },              // 15→16 card joins the wall
-  { type:"in",  slot:cellSlot(0) }                // 16→1  back to the search bar
+// Ten reusable app screens. Content area: x -520..520, y -320..140
+const SCREENS=[
+ t=>{ // Search
+  photo(0,-520,-320,1040,460);box(-520,-320,1040,460,24,'rgba(3,6,22,.15)');
+  const o=ease(clamp(t/7)),w=110+750*o;
+  box(-w/2,-300,w,96,48,'#111a3b',ACC);
+  g.beginPath();g.arc(-w/2+55,-256,18,0,7);g.strokeStyle=ACC;g.lineWidth=6;g.stroke();
+  line([[-w/2+68,-243],[-w/2+82,-229]],ACC,6);
+  text('in your eyes'.slice(0,clamp((t-4)*3,0,12)|0),-w/2+110,-251,44,'#fff','left');
+ },
+ ()=>{ // Camera
+  photo(1,-520,-320,1040,460);
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>line([[a*230,-90+b*100],[a*230,-90+b*150],[a*180,-90+b*150]],ACC,6));
+  dot(440,70,42,'#fff');dot(440,70,32,ACC);
+ },
+ ()=>{ // Lock
+  photo(2,-520,-320,1040,460);
+  text('11:11',0,-180,160,'#fff','center',200);text('Make a wish',0,-75,34);
+  box(-70,0,560,90,28,'rgba(15,22,52,.8)');text('♥  You are on my mind',210,45,32);
+ },
+ ()=>{ // Weather
+  photo(3,-520,-320,1040,460);box(-520,-320,1040,460,24,'rgba(10,20,55,.12)');
+  text('Cloudy, turning blue',-270,-260,38);text('72°',-270,-140,150,'#fff','center',200);
+  text('Barefoot weather',-270,-30,30);
+ },
+ t=>{ // Music
+  photo(4,-470,-290,400,400);
+  text('In Your Eyes',20,-200,58,'#fff','left',700);text('Our song',20,-135,34,'#aebbe8','left');
+  box(20,-45,440,10,5,'#46527c');box(20,-45,Math.max(10,440*t/234),10,5,ACC);
+  text(fmt(t),20,-5,26,'#fff','left');text('3:54',460,-5,26,'#fff','right');
+  text('⏮    ⏸    ⏭',240,70,56);
+ },
+ ()=>{ // Gallery
+  for(let i=0;i<6;i++)photo((i+5)%10,-520+(i%3)*350,-320+(i/3|0)*235,340,225,16);
+ },
+ t=>{ // Voice memo
+  photo(6,-520,-320,1040,460);box(-520,-320,1040,460,24,'rgba(5,8,28,.15)');
+  text('Things I never want to forget',0,-285,34);
+  for(let i=0;i<60;i++){const h=8+65*Math.abs(Math.sin(t*5+i*.7)*Math.sin(i*.23+t));box(-445+i*15,-220-h/2,8,h,4,ACC)}
+  dot(-470,100,13,'#ff6b5e');text(fmt(t),-400,100,40);
+ },
+ t=>{ // Home map
+  photo(7,-520,-320,1040,460);box(-500,-300,330,200,24,'rgba(10,18,45,.88)',ACC);
+  g.setLineDash([18,16]);g.lineDashOffset=-t*40;line([[-450,-150],[-380,-230],[-290,-190],[-220,-250]],ACC,8);g.setLineDash([]);
+  [[-450,-150,'You'],[-220,-250,'Home']].forEach(([x,y,s])=>{dot(x,y,14,'#fff');text(s,x,y+30,24)});
+ },
+ t=>{ // Messages
+  photo(8,-520,-320,1040,460);
+  box(110,-285,380,80,40,ACC);text('always you  ♥',300,-245,34,'#10152e');
+  box(-490,-230,170,75,37,'#273259');for(let i=0;i<3;i++)dot(-442+i*38,-193+Math.sin(t*6-i)*7,10,'#cbd3f5');
+ },
+ t=>{ // Star map
+  photo(9,-520,-320,1040,460);box(-520,-320,1040,460,24,'rgba(3,6,22,.15)');
+  const p=[];for(let i=0;i<=16;i++){const a=i/16*Math.PI*2;p.push([16*Math.sin(a)**3*5-360,-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*5-200])}
+  line(p,mix([120,170,255],[255,200,100],W,.7),3);p.forEach((q,i)=>dot(...q,6+3*Math.sin(t*3+i),'#fff4d0'));
+  text('Notes: the night we met the stars',150,-280,30);
+ }
 ];
 
-/* ---------- build ---------- */
-const world = document.getElementById("world");
-function index(el) {
-  el._r = {}; el._g = {};
-  el.querySelectorAll("[data-r]").forEach(n => el._r[n.dataset.r] = n);
-  el.querySelectorAll("[data-g]").forEach(n => (el._g[n.dataset.g] = el._g[n.dataset.g] || []).push(n));
-}
-const ELS = SCREENS.map((s,i) => {
-  const el = document.createElement("div");
-  el.className = "scr";
-  el.innerHTML = `<div class="bg" style="background:linear-gradient(180deg,${s.bg[0]} 1000px,${s.bg[1]} 2080px)"></div>` + s.html();
-  world.appendChild(el);
-  index(el); el._r._bg = el.firstChild;
-  el._cv = Array.from(el.querySelectorAll("canvas[data-clip]"));
-  return el;
-});
-
-/* thumbnails on the wall: static copies of screens 2 to 14 in their final state */
-const wall = ELS[15];
-WALL_ORDER.forEach((screen,cell) => {
-  if (screen === 0 || screen === 14) return;     // those two are live screens
-  SCREENS[screen].draw(ELS[screen], SC[screen].end - SC[screen].move, SC[screen].end - SC[screen].move);
-  const copy = ELS[screen].cloneNode(true);
-  copy.style.display = "block"; copy.style.transform = "scale(.2)"; copy.classList.add("nest");
-  copy.querySelectorAll("[data-r],[data-g]").forEach(n => { n.removeAttribute("data-r"); n.removeAttribute("data-g"); });
-  copy.querySelectorAll("canvas").forEach(c => c.dataset.static = "1");
-  wall._r["c"+cell].appendChild(copy);
-});
-/* last cell: a little heart tile */
-wall._r.c15.innerHTML = '<svg width="288" height="216" viewBox="0 0 288 216"><rect width="288" height="216" fill="#2a1d4a"/><circle cx="144" cy="108" r="110" fill="url(#gGold)"/><path d="M144,160 C96,130 84,108 84,86 C84,52 126,44 144,72 C162,44 204,52 204,86 C204,108 192,130 144,160Z" fill="#fff"/></svg>';
-wall._cv = Array.from(wall.querySelectorAll("canvas[data-clip]"));
-
-/* =====================  CAMERA  ===================== */
-const FULL = { cx:720, cy:540, k:1 };
-const BASE = 1.1;                      // always close
-const sOf = slot => slot[2]/1440;
-const mapF = (f,slot) => ({ cx: slot[0] + f.cx*sOf(slot), cy: slot[1] + f.cy*sOf(slot), k: f.k/sOf(slot) });
-const startFrame = i => i === 0 ? { cx:720, cy:230, k:1.7 } : (SCREENS[i].frame || FULL);
-function holdFrame(i,t) {
-  const S = SC[i], he = S.end - S.move, h = smooth((t - S.start)/(he - S.start));
-  if (i === 0) {
-    const r = ease((t - (he - 2.2))/1.9);
-    return { cx:720, cy:lerp(230,540,r), k:Math.exp(lerp(Math.log(1.7),0,r))*(1+.05*h) };
-  }
-  const f = startFrame(i);
-  return { cx:f.cx, cy:f.cy, k:f.k*(1+.06*h) };
-}
-function camera(t) {
-  let i = 0;
-  while (i < N-1 && t >= SC[i+1].start) i++;
-  const S = SC[i], J = JOINS[i], he = S.end - S.move, u = clamp((t - he)/S.move), next = (i+1)%N;
-  let root = i, f, spin = 0;
-  if (u <= 0) f = holdFrame(i,t);
-  else if (J.type === "in") {
-    const A = holdFrame(i,he), B = mapF(startFrame(next), J.slot), p = J.pan || .42;
-    const pan = ease(u/p), zoom = ease((u-p)/(1-p));
-    f = { cx:lerp(A.cx,B.cx,pan), cy:lerp(A.cy,B.cy,pan), k:Math.exp(lerp(Math.log(A.k),Math.log(B.k),zoom)) };
-    spin = (J.spin || 0)*zoom;
-  } else {
-    root = next;
-    const A = mapF(holdFrame(i,he), J.slot), B = startFrame(next);
-    const zoom = ease(u/.6), pan = ease((u-.6)/.4);
-    f = { cx:lerp(A.cx,B.cx,pan), cy:lerp(A.cy,B.cy,pan), k:Math.exp(lerp(Math.log(A.k),Math.log(B.k),zoom)) };
-  }
-  let K = BASE*f.k;
-  let dx = 12*amb(t,5), dy = 9*amb(t,4,2);
-  let rot = 1.4*amb(t,3,.6) + .45*amb(t,7,1) + spin;
-  const dt = t - CONFIG.drop;                       // impact after the drop
-  if (dt > 0 && dt < 1.5) {
-    K *= 1 + .15*(dt/.16)*Math.exp(1 - dt/.16);
-    dx += 16*Math.sin(dt*55)*Math.exp(-dt*5);
-  }
-  return { i, root, cx:f.cx, cy:f.cy, K, rot, dx, dy };
+function lyric(s,p){
+  g.font='700 58px Georgia,serif';
+  const lines=[];let l='';
+  s[2].split(' ').forEach(w=>{const n=l?l+' '+w:w;if(g.measureText(n).width>960&&l){lines.push(l);l=w}else l=n});
+  if(l)lines.push(l);
+  let left=Math.floor(s[2].length*p);
+  lines.forEach((ln,i)=>{
+    const y=270+(i-(lines.length-1)/2)*78,x=-g.measureText(ln).width/2;
+    g.textAlign='left';g.textBaseline='middle';
+    g.fillStyle='rgba(255,246,232,.16)';g.fillText(ln,x,y);
+    g.shadowColor=ACC;g.shadowBlur=24;g.fillStyle='#fff8ea';g.fillText(ln.slice(0,Math.max(0,left)),x,y);g.shadowBlur=0;
+    left-=ln.length+1;
+  });
 }
 
-/* =====================  RENDER  ===================== */
-const stage = document.getElementById("stage");
-let blurOn = CONFIG.motionBlur, visibleCanvases = [];
-function render(t) {
-  const c = camera(t), i = c.i, root = c.root;
-  world.style.transform = `translate(${720+c.dx}px,${540+c.dy}px) rotate(${c.rot}deg) scale(${c.K}) translate(${-c.cx}px,${-c.cy}px)`;
-  const list = [];
-  const add = (idx, ts, x, y, s, z, fx) => list.push({ idx, ts, x, y, s, z, fx });
-  const rootTs = Math.max(t, SC[root].start);
-  add(root, rootTs, 0, 0, 1, 1, 1);
-  const prev = (root+N-1)%N;
-  if (JOINS[prev].type === "out") {                 // the screen we came from
-    const sl = JOINS[prev].slot;
-    const fx = SCREENS[root].childFx ? SCREENS[root].childFx(rootTs) : 1;
-    add(prev, Math.min(t, SC[prev].end), sl[0], sl[1], sOf(sl), 2, fx);
+function render(){
+  const S=CONFIG.scenes,t=T;
+  let i=S.findIndex(s=>t<s[1]);if(i<0)i=S.length-1;
+  const s=S[i],fade=clamp((t-231)/3); // last 3s return to the opening
+  W=clamp(t/216)*(1-fade);ACC=mix([125,170,255],[255,190,80],W);
+  const chorus=CONFIG.choruses.some(c=>t>=c[0]&&t<c[1]),drop=CONFIG.choruses.some(c=>c[0]===s[0]);
+  const dur=drop?2:1.2,k=clamp((t-s[0])/dur),STEP=Math.PI/5,R=2450;
+  let a=i?(i-1+ease(k))*STEP:0;
+  if(fade){const end=Math.ceil(i/10)*10*STEP;a+=(end-a)*ease(fade)}
+  const beat=Math.pow(1-(t*1.8%1),3);
+  let z=1.12+.035*clamp((t-s[0])/(s[1]-s[0]));
+  if(i&&k<1)z-=Math.sin(k*Math.PI)*(drop?.75:.3);
+  if(chorus)z+=.035*beat;
+  if(drop&&t-s[0]>dur)z+=.07*Math.exp(-(t-s[0]-dur)*3);
+  if(t>=216)z+=.02*beat;
+
+  const bg=g.createLinearGradient(0,0,0,1080);
+  bg.addColorStop(0,mix([3,6,24],[35,17,24],W));bg.addColorStop(1,mix([16,28,70],[135,78,24],W));
+  g.fillStyle=bg;g.fillRect(0,0,1440,1080);
+  for(let n=0;n<220;n++){
+    const x=((rand(n)*1700-a*130*(.3+rand(n+2)))%1500+1500)%1500-30,y=rand(n+9)*1080;
+    dot(x,y,1+rand(n+4)*(chorus?3:2),mix([190,210,255],[255,210,120],W,.35+.5*Math.abs(Math.sin(t+n))));
   }
-  if (JOINS[root].type === "in") {                  // the screen we are going to, and the one inside it
-    const n = (root+1)%N, sl = JOINS[root].slot;
-    add(n, SC[n].start, sl[0], sl[1], sOf(sl), 2, SCREENS[root].inFx ? SCREENS[root].inFx(rootTs) : 1);
-    if (JOINS[n].type === "in") {
-      const m = (n+1)%N, s2 = JOINS[n].slot;
-      add(m, SC[m].start, sl[0]+s2[0]*sOf(sl), sl[1]+s2[1]*sOf(sl), sOf(sl)*sOf(s2), 3, SCREENS[n].inFx ? SCREENS[n].inFx(SC[n].start) : 1);
+
+  const cx=Math.cos(a)*R,cy=Math.sin(a)*R;
+  g.save();g.translate(720,540);
+  g.rotate(chorus?Math.sin(t*1.3)*.018:0);g.scale(z,z);g.translate(-cx,-cy);
+  [i-1,i+1,i].forEach(j=>{
+    const n=(j+10)%10,px=Math.cos(j*STEP)*R,py=Math.sin(j*STEP)*R;
+    g.save();g.translate(px,py);
+    g.shadowColor=ACC;g.shadowBlur=chorus?50+50*beat:30;
+    box(-560,-420,1120,840,48,mix([9,14,38],[40,23,24],W),ACC);g.shadowBlur=0;
+    text(NAMES[n],-510,-368,34,ACC,'left',600);text('11:11',510,-368,30,'#c9d0ea','right');
+    SCREENS[n](t);
+    const q=S[j];
+    if(q&&j<=i)lyric(q,j<i?1:clamp((t-q[0])/((q[1]-q[0])*.68))*(1-fade));
+    g.restore();
+  });
+  g.restore();
+  if(drop&&k<1){g.fillStyle=`rgba(255,215,140,${.22*(1-k)})`;g.fillRect(0,0,1440,1080)}
+}
+
+// Transport
+const audio=new Audio();audio.preload='auto';
+let playing=false,hasSong=false,last=0,ac,dest,recorder;
+function sync(){$('scrub').value=T;$('time').textContent=fmt(T)+' / 3:54';$('play').textContent=playing?'Pause':'Play'}
+function videos(on){media.forEach(m=>{if(m&&m.play){on?m.play().catch(()=>{}):m.pause()}})}
+function seek(t){
+  T=clamp(t,0,CONFIG.end);
+  if(hasSong&&Math.abs(audio.currentTime-T)>.3)audio.currentTime=Math.min(T,audio.duration||T);
+  const waits=[];
+  media.forEach((m,i)=>{
+    if(!m)return;
+    if(m.duration&&!playing){
+      const v=T%m.duration;
+      if(Math.abs(m.currentTime-v)>.02){waits.push(new Promise(r=>{m.addEventListener('seeked',()=>{drawSlot(i);r()},{once:true});setTimeout(r,500)}));m.currentTime=v}
     }
-  }
-  const shown = new Set(list.map(e => e.idx));
-  ELS.forEach((el,k) => { if (!shown.has(k) && el.style.display !== "none") el.style.display = "none"; });
-  visibleCanvases = [];
-  list.forEach(e => {
-    const el = ELS[e.idx];
-    el.style.display = "block";
-    el.style.zIndex = e.z;
-    el.style.opacity = e.fx;
-    el.style.transform = e.z === 1 ? "none" : `translate(${e.x}px,${e.y}px) scale(${e.s})`;
-    el.classList.toggle("nest", e.z !== 1);
-    SCREENS[e.idx].draw(el, e.ts, t);
-    visibleCanvases.push(...el._cv);
+    drawSlot(i);
   });
-  paintClips(t);
-  if (blurOn) {
-    const b = camera(Math.max(0, t - 1/60));
-    let v = 0;
-    if (b.root === c.root) v = Math.abs(Math.log(c.K/b.K))*700 + Math.abs(c.rot-b.rot)*12 + Math.hypot(c.cx-b.cx, c.cy-b.cy)*c.K;
-    const px = Math.min(6, Math.max(0, v-6)*.1);
-    stage.style.filter = px > .3 ? `blur(${px.toFixed(1)}px)` : "none";
-  } else stage.style.filter = "none";
+  render();sync();
+  return Promise.all(waits).then(render);
 }
-
-/* =====================  CLIPS  ===================== */
-const vault = document.getElementById("vault");
-const CLIPS = CONFIG.clips.map(() => ({ el:null, ready:false, img:false, ver:0 }));
-function setSource(k, url, isImage) {
-  const c = CLIPS[k];
-  if (c.el) { if (!c.img) c.el.pause(); c.el.remove(); }
-  c.ready = false; c.img = isImage;
-  const el = document.createElement(isImage ? "img" : "video");
-  c.el = el;
-  const done = () => { if (c.el !== el) return; c.ready = true; c.ver++; if (!playing) render(now); };
-  if (isImage) el.onload = done;
-  else {
-    el.muted = true; el.loop = true; el.playsInline = true; el.preload = "auto";
-    el.setAttribute("muted",""); el.setAttribute("playsinline","");
-    el.onloadeddata = () => { done(); el.currentTime = .05; };
-    el.onseeked = done;
-  }
-  el.src = url;
-  vault.appendChild(el);
-  if (!isImage) { el.load(); el.play().then(() => { if (!playing) el.pause(); }).catch(() => {}); }  // iPhones only decode after a play()
+function setPlaying(on){
+  playing=on;last=performance.now();videos(on);
+  if(hasSong){if(on){if(ac)ac.resume();audio.currentTime=T;audio.play().catch(()=>{})}else audio.pause()}
+  sync();
 }
-const want = new Set();
-function syncVideo(c, t) {
-  const v = c.el, d = v.duration;
-  if (!d || !isFinite(d)) return;
-  const target = t % d;
-  if (playing) {
-    if (v.paused) v.play().catch(() => {});
-    if (Math.abs(v.currentTime - target) > .35 && !v.seeking) v.currentTime = target;
-  } else {
-    if (!v.paused) v.pause();
-    if (Math.abs(v.currentTime - target) > .05 && !v.seeking) v.currentTime = target;
-  }
-}
-function paintClips(t) {
-  want.clear();
-  visibleCanvases.forEach(cv => {
-    const k = +cv.dataset.clip - 1, c = CLIPS[k];
-    if (!c) return;
-    const g = cv.getContext("2d"), W = cv.width, H = cv.height;
-    if (c.ready) {
-      if (!c.img) want.add(k);
-      const sw = c.img ? c.el.naturalWidth : c.el.videoWidth, sh = c.img ? c.el.naturalHeight : c.el.videoHeight;
-      const stamp = "v" + c.ver;
-      if (!sw || (cv.dataset.static && cv._s === stamp) || (c.img && cv._s === stamp)) return;
-      const s = Math.max(W/sw, H/sh);
-      try { g.drawImage(c.el, (W-sw*s)/2, (H-sh*s)/2, sw*s, sh*s); cv._s = stamp; } catch (e) {}
-    } else if (cv._s !== "ph") { placeholder(g, W, H, k); cv._s = "ph"; }
-  });
-  CLIPS.forEach((c,k) => { if (!c.el || c.img || !c.ready) return; if (want.has(k)) syncVideo(c,t); else if (!c.el.paused) c.el.pause(); });
-}
-/* drawn stand-ins until your clips are loaded */
-function placeholder(g, W, H, k) {
-  const cols = [["#0a1030","#27336e"],["#05081c","#141d4a"],["#e59a68","#4a3f78"],["#2a2a70","#c87a55"],["#1f5a52","#0d1f33"],
-                ["#141c4c","#3c2f66"],["#8a5a62","#2b2650"],["#3a2a45","#0f1330"],["#173a55","#081426"],["#0d1246","#3a3a7a"]][k % 10];
-  const grad = g.createLinearGradient(0,0,0,H); grad.addColorStop(0,cols[0]); grad.addColorStop(1,cols[1]);
-  g.fillStyle = grad; g.fillRect(0,0,W,H);
-  const u = H/100;
-  const dot = (x,y,r,c) => { g.fillStyle = c; g.beginPath(); g.arc(x,y,r,0,TAU); g.fill(); };
-  const person = (x,y,s) => { g.fillStyle = "#070719"; dot(x, y-30*s, 8*s, "#070719"); g.beginPath(); g.moveTo(x-12*s,y+30*s); g.quadraticCurveTo(x,y-40*s,x+12*s,y+30*s); g.fill(); };
-  if (k === 0 || k === 1 || k === 9 || k === 8) for (let n=0;n<60;n++) dot(rnd(n+k)*W, rnd(n+k+.3)*H*.75, (.3+rnd(n)*.7)*u, "#dfe6ff");
-  if (k === 1) { dot(W/2,H/2,16*u,"rgba(255,200,100,.35)"); dot(W/2,H/2,6*u,"#fff1c8"); }
-  if (k === 2) { dot(W*.5,H*.45,22*u,"#ffd9ab"); g.strokeStyle = "#5a2e3a"; g.lineWidth = 2.5*u; g.beginPath(); g.arc(W*.5,H*.47,11*u,.2*Math.PI,.8*Math.PI); g.stroke(); dot(W*.5-8*u,H*.4,2*u,"#5a2e3a"); dot(W*.5+8*u,H*.4,2*u,"#5a2e3a"); }
-  if (k === 3 || k === 5 || k === 9) { if (k === 9) dot(W*.5,H*.34,26*u,"#eef1ff"); else if (k === 3) dot(W*.5,H*.4,30*u,"rgba(255,200,110,.6)"); person(W*.5-11*u,H*.62,u*.9); person(W*.5+11*u,H*.64,u*.8); }
-  if (k === 4) for (let n=0;n<130;n++) { const x = rnd(n)*W; g.strokeStyle = n%2 ? "#4fae7e" : "#2f7d63"; g.lineWidth = 1.2*u; g.beginPath(); g.moveTo(x,H); g.quadraticCurveTo(x+4*u,H-14*u,x+(rnd(n+2)-.5)*18*u,H-(14+rnd(n+1)*30)*u); g.stroke(); }
-  if (k === 6) { g.strokeStyle = "#f2c4a4"; g.lineCap = "round"; g.lineWidth = 17*u; g.beginPath(); g.moveTo(0,H*.35); g.lineTo(W*.52,H*.55); g.stroke(); g.strokeStyle = "#d89c80"; g.beginPath(); g.moveTo(W,H*.4); g.lineTo(W*.48,H*.6); g.stroke(); }
-  if (k === 7) { g.fillStyle = "#ffc66e"; g.fillRect(W/2-24*u,H*.2,48*u,48*u); g.fillStyle = "#3a2a45"; g.fillRect(W/2-2*u,H*.2,4*u,48*u); g.fillRect(W/2-24*u,H*.2+22*u,48*u,4*u); }
-  if (k === 8) for (let n=0;n<5;n++) { dot(W*(.1+n*.21),H*.72,(14+rnd(n)*9)*u,"#061024"); g.fillStyle = "#061024"; g.fillRect(W*(.1+n*.21)-2*u,H*.72,4*u,H*.3); }
-  g.fillStyle = "rgba(255,255,255,.55)"; g.font = `${Math.max(9,7*u)}px sans-serif`; g.textAlign = "center"; g.fillText("clip" + (k+1), W/2, H - 5*u);
-}
-
-/* =====================  PLAYER  ===================== */
-const playBtn = document.getElementById("play"), scrub = document.getElementById("scrub"), timeEl = document.getElementById("time"), info = document.getElementById("info");
-let playing = false, now = 0, base = 0, stamp = 0, audio = null, raf = 0;
-scrub.max = T;
-function setAudio(url) {
-  if (audio) audio.pause();
-  audio = new Audio(); audio.preload = "auto"; audio.src = url;
-  audio.addEventListener("error", () => { audio = null; base = now; stamp = performance.now(); });
-}
-if (CONFIG.songSrc) setAudio(CONFIG.songSrc);
-function ui() {
-  scrub.value = now;
-  timeEl.textContent = now.toFixed(1) + " / " + T.toFixed(1);
-  const i = camera(now).i;
-  text(info, `Screen ${i+1}/16 · ${SCREENS[i].name}`);
-}
-function seek(t) {
-  now = clamp(t, 0, T - .001);
-  base = now; stamp = performance.now();
-  if (audio) try { audio.currentTime = now + CONFIG.songOffset; } catch (e) {}
-  render(now); ui();
-}
-function frame() {
-  if (!playing) return;
-  if (audio && !audio.paused) now = Math.max(0, audio.currentTime - CONFIG.songOffset);
-  else now = base + (performance.now() - stamp)/1000;
-  if (now >= T || (audio && audio.ended)) {
-    seek(0);
-    if (audio) audio.play().catch(() => {});
-  }
-  render(now); ui();
-  raf = requestAnimationFrame(frame);
-}
-function setPlaying(p) {
-  playing = p;
-  playBtn.textContent = p ? "❚❚ Pause" : "▶ Play";
-  cancelAnimationFrame(raf);
-  if (p) {
-    base = now; stamp = performance.now();
-    if (audio) { try { audio.currentTime = now + CONFIG.songOffset; } catch (e) {} audio.play().catch(() => {}); }
-    raf = requestAnimationFrame(frame);
-  } else { if (audio) audio.pause(); render(now); ui(); }
-}
-playBtn.onclick = () => setPlaying(!playing);
-scrub.oninput = () => seek(+scrub.value);
-document.getElementById("blur").onclick = e => { blurOn = !blurOn; e.target.textContent = "Blur: " + (blurOn ? "on" : "off"); render(now); };
-document.getElementById("song").onchange = e => { const f = e.target.files[0]; if (!f) return; setPlaying(false); setAudio(URL.createObjectURL(f)); seek(0); };
-/* record view: hides the buttons, starts from 0 after 2 seconds, tap the picture to come back */
-let recTimer = 0;
-document.getElementById("clean").onclick = e => {
-  e.stopPropagation();
-  setPlaying(false); seek(0);
-  document.body.classList.add("clean"); resize();
-  recTimer = setTimeout(() => setPlaying(true), 2000);
-  if (audio) { audio.muted = true; audio.play().then(() => { audio.pause(); audio.muted = false; }).catch(() => { audio.muted = false; }); }
-};
-document.getElementById("view").onclick = () => {
-  if (!document.body.classList.contains("clean")) return;
-  clearTimeout(recTimer); setPlaying(false);
-  document.body.classList.remove("clean"); resize();
-};
-/* clip picker */
-const panel = document.getElementById("panel"), slots = document.getElementById("slots");
-const useFile = (k,f) => setSource(k, URL.createObjectURL(f), f.type.startsWith("image/"));
-CONFIG.clips.forEach((c,k) => {
-  const l = document.createElement("label");
-  l.innerHTML = `<b>clip${k+1}</b> · ${esc(c[1])}<input type="file" accept="video/*,image/*">`;
-  l.querySelector("input").onchange = e => { if (e.target.files[0]) useFile(k, e.target.files[0]); };
-  slots.appendChild(l);
-});
-document.getElementById("multi").onchange = e => Array.from(e.target.files).slice(0,CLIPS.length).forEach((f,k) => useFile(k,f));
-document.getElementById("clipsBtn").onclick = () => { setPlaying(false); panel.style.display = "block"; };
-document.getElementById("close").onclick = () => { panel.style.display = "none"; render(now); };
-
-function resize() {
-  const clean = document.body.classList.contains("clean");
-  const W = document.documentElement.clientWidth, H = window.innerHeight - (clean ? 0 : 160);
-  const s = Math.min(W/1440, Math.max(180,H)/1080);
-  const view = document.getElementById("view");
-  view.style.width = 1440*s + "px"; view.style.height = 1080*s + "px";
-  stage.style.transform = `scale(${s})`;
-}
-window.addEventListener("resize", resize);
-resize();
-CONFIG.clips.forEach((c,k) => { if (c[0]) setSource(k, c[0], /\.(png|jpe?g|webp|gif)$/i.test(c[0])); });
-seek(0);
-</script>
-
-<script type="module">
-import { Muxer, ArrayBufferTarget } from "https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.mjs";
-
-const dlBtn = document.getElementById("dlBtn");
-
-dlBtn.onclick = async () => {
-  if (typeof VideoEncoder === "undefined") {
-    alert("Your browser does not support WebCodecs MP4 export. Open this page in Chrome.");
-    return;
-  }
-
-  setPlaying(false);
-  dlBtn.disabled = true;
-  const FPS = 30;
-  const W = 1440, H = 1080;
-  const totalFrames = Math.ceil(CONFIG.end * FPS);
-
-  const muxer = new Muxer({
-    target: new ArrayBufferTarget(),
-    video: { codec: "avc", width: W, height: H },
-    fastStart: "in-memory"
-  });
-
-  const encoder = new VideoEncoder({
-    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
-    error: err => { console.error(err); alert("Encoding error: " + err.message); }
-  });
-
-  encoder.configure({
-    codec: "avc1.640028",
-    width: W,
-    height: H,
-    bitrate: 8_000_000,
-    framerate: FPS
-  });
-
-  const outCanvas = document.createElement("canvas");
-  outCanvas.width = W;
-  outCanvas.height = H;
-  const ctx = outCanvas.getContext("2d");
-
-  const styles = Array.from(document.querySelectorAll("style")).map(s => s.textContent).join("\n");
-  const defs = document.querySelector("svg defs")?.outerHTML || "";
-  const stageEl = document.getElementById("stage");
-  const imgCache = new Map();
-
-  for (let f = 0; f < totalFrames; f++) {
-    const t = Math.min(f / FPS, CONFIG.end - 0.001);
-    seek(t);
-    await new Promise(r => requestAnimationFrame(r));
-
-    const clone = stageEl.cloneNode(true);
-    clone.style.transform = "none";
-
-    const liveCanvases = stageEl.querySelectorAll("canvas[data-clip]");
-    const cloneCanvases = clone.querySelectorAll("canvas[data-clip]");
-    cloneCanvases.forEach((cNode, idx) => {
-      const live = liveCanvases[idx];
-      const key = live.dataset.clip + "_" + (live._s || "");
-      let dataUrl = imgCache.get(key);
-      if (!dataUrl) {
-        dataUrl = live.toDataURL("image/jpeg", 0.92);
-        imgCache.set(key, dataUrl);
-      }
-      const img = document.createElement("img");
-      img.src = dataUrl;
-      img.style.cssText = "display:block;width:100%;height:100%;object-fit:cover";
-      cNode.replaceWith(img);
-    });
-
-    const xml = new XMLSerializer().serializeToString(clone);
-    const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${defs}<foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>${styles}</style>${xml}</div></foreignObject></svg>`;
-
-    const img = new Image();
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
-    await img.decode();
-
-    ctx.fillStyle = "#050816";
-    ctx.fillRect(0, 0, W, H);
-    ctx.drawImage(img, 0, 0, W, H);
-
-    const frame = new VideoFrame(outCanvas, { timestamp: Math.round((f * 1_000_000) / FPS) });
-    encoder.encode(frame, { keyFrame: f % (FPS * 2) === 0 });
-    frame.close();
-
-    if (f % 15 === 0) {
-      dlBtn.textContent = `Rendering ${Math.round((f / totalFrames) * 100)}%...`;
-      await new Promise(r => setTimeout(r, 0));
+function tick(now){
+  if(playing){
+    const useAudio=hasSong&&!audio.paused&&!audio.ended;
+    T=useAudio?audio.currentTime:T+Math.max(0,now-last)/1000;
+    if(T>=CONFIG.end){
+      T=CONFIG.end;
+      if(recorder){stopRec();setPlaying(false)}else{T=0;if(hasSong){audio.currentTime=0;audio.play().catch(()=>{})}}
     }
+    media.forEach((m,i)=>{if(m&&m.play)drawSlot(i)});
+    render();sync();
   }
+  last=now;requestAnimationFrame(tick);
+}
+function resize(){
+  const clean=document.body.classList.contains('clean');
+  const w=Math.min(innerWidth,innerHeight*(clean?4/3:.9));
+  stage.style.width=w+'px';stage.style.height=w*.75+'px';render();
+}
 
-  dlBtn.textContent = "Saving MP4...";
-  await encoder.flush();
-  muxer.finalize();
-
-  const blob = new Blob([muxer.target.buffer], { type: "video/mp4" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "in-your-eyes.mp4";
-  a.click();
-
-  dlBtn.textContent = "⬇ Download MP4";
-  dlBtn.disabled = false;
+function stopRec(){if(recorder&&recorder.state!=='inactive')recorder.stop();recorder=null;$('rec').textContent='Record View'}
+$('rec').onclick=()=>{
+  if(recorder){stopRec();setPlaying(false);return}
+  if(!window.MediaRecorder||!stage.captureStream){$('save').textContent='This browser cannot record. Use your phone’s screen recorder.';return}
+  try{
+    const stream=stage.captureStream(30);
+    if(hasSong){
+      if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const src=ac.createMediaElementSource(audio);dest=ac.createMediaStreamDestination();src.connect(dest);src.connect(ac.destination)}
+      dest.stream.getAudioTracks().forEach(x=>stream.addTrack(x));
+    }
+    const type=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+    const chunks=[];
+    recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:8e6});
+    recorder.ondataavailable=e=>chunks.push(e.data);
+    recorder.onstop=()=>{const a=$('save');a.href=URL.createObjectURL(new Blob(chunks,{type}));a.download='in-your-eyes.'+(type.includes('mp4')?'mp4':'webm');a.textContent='Save your video'};
+    if(T>=CONFIG.end)T=0;
+    seek(T);recorder.start(1000);setPlaying(true);
+    $('rec').textContent='Stop recording';
+  }catch(e){recorder=null;$('save').textContent='Recording failed: '+e.message}
 };
+$('play').onclick=()=>{if(playing&&recorder)stopRec();setPlaying(!playing)};
+$('scrub').oninput=e=>seek(+e.target.value);
+$('song').onchange=e=>{const f=e.target.files[0];if(!f)return;setPlaying(false);audio.src=URL.createObjectURL(f);hasSong=true;seek(0)};
+addEventListener('resize',resize);
+
+slots.forEach((_,i)=>drawSlot(i));
+resize();sync();requestAnimationFrame(tick);
 </script>
 </body>
 </html>
