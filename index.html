@@ -22,9 +22,9 @@ body.clean #wrap{height:100vh;align-items:center}
 <body>
 <div id="wrap"><canvas id="stage" width="1440" height="1080"></canvas></div>
 <div id="ui">
-  <input id="scrub" type="range" min="0" max="234" step="0.01" value="0" aria-label="Song time">
+  <input id="scrub" type="range" min="0" max="28" step="0.01" value="0" aria-label="Song time">
   <button id="play">Play</button>
-  <span id="time" style="align-self:center">0:00 / 3:54</span>
+  <span id="time" style="align-self:center">0:00 / 0:28</span>
   <label class="btn">Upload Song<input id="song" type="file" accept="audio/*,.mp3"></label>
   <button id="rec">Record View</button>
   <a id="save"></a>
@@ -32,72 +32,29 @@ body.clean #wrap{height:100vh;align-items:center}
 <div id="sources"></div>
 <script>
 var CONFIG={
-  end:234,
+  end:28,
+  offset:228,
   useFootage:false, // true lets setSource() replace the drawn couple
   clips:Array.from({length:10},(_,i)=>`footage/clip${i+1}.png`),
   choruses:[[61,99],[152,190]],
   // [start, end, lyric] in seconds. Screens cycle automatically.
+  // [start, end, lyric] in SONG seconds (228 = 0:00 of this clip)
   scenes:[
-    [0,12,""],
-    // Verse 1
-    [12,16,"I found the stars inside your eyes"],
-    [16,21,"A quiet spark that never dies"],
-    [21,25,"You smiled – the world just frozen in time"],
-    [25,28,"Like fate had written every line"],
-    [28,32,"We walked together, soft and slow"],
-    [32,38,"Where love would rise and gently glow"],
-    // Pre-Chorus 1
-    [38,44,"We were just kids with hearts of free"],
-    [44,50,"You looked and gave your soul to me"],
-    [50,55,"No need for signs of perfect cue"],
-    [55,61,"Just cloudy skies that turned to blue"],
-    // Chorus 1
-    [61,67,"Now I'm dancing in the dark, with you between my arms"],
-    [67,71,"No need for lights or golden charms"],
-    [71,76,"Barefoot on the grass, just you and me"],
-    [76,80,"A moment lost in melody"],
-    [80,85,"You held me like I'm all you know"],
-    [85,90,"And I've been yours since long ago"],
-    [90,95,"No need for gold or silver prize"],
-    [95,103,"Just your warm touch and those bright eyes"],
-    // Verse 2
-    [103,109,"I found a home inside your touch"],
-    [109,113,"Where even silence speaks so much"],
-    [113,117,"You held me close when things felt wrong"],
-    [117,121,"And turned the hurt into a song"],
-    [121,125,"We walked together in hand in hand"],
-    [125,131,"Like waves that crash but still will stand"],
-    // Pre-Chorus 2
-    [131,137,"We've climbed through storms and kept our pace"],
-    [137,142,"No need to win some foolish race"],
-    [142,147,"No crown, no stage, no crowd, no cheers"],
-    [147,152,"Just whispered love across the years"],
-    // Chorus 2
-    [152,157,"Now I'm dancing in the dark, with you between my arms"],
-    [157,162,"No thunder loud, no grand alarms"],
-    [162,166,"Just you, the stars, and soft night breeze"],
-    [166,170,"Our story written through the leaves"],
-    [170,175,"You kissed me like I'm all you need"],
-    [175,180,"And I gave in without a plea"],
-    [180,185,"I don't want dreams wrapped up in ties"],
-    [185,194,"Just your soft heart and truthful eyes"],
-    // Bridge
-    [194,200,"We won't need maps to find our way"],
-    [200,205,"Your love will guide me night and day"],
-    [205,210,"And if the world forgets our names"],
-    [210,216,"We'll still burn bright like steady flames"],
-    // Final Chorus and Outro
-    [216,220,"So I'll keep dancing through the night"],
-    [220,224,"With you beneath the pale moon's lights"],
-    [224,228,"We'll write a tale, no need for fame"],
-    [228,234,"Just love that doesn't fade or change"]
+    [224,228,"We'll write a tale, no need for fame"], // carried over for the join
+    [228,233,"Just love that doesn't fade or change"],
+    [233,237,"You looked at me, no need for words"],
+    [237,241,"Our silence louder than the birds"],
+    [241,245,"I don't need fortune, stars, or skies"],
+    [245,249,"Just your soft soul..."],
+    [249,253,"...and your sweet eyes"],
+    [253,256,""]
   ]
 };
 var CLIPS=CONFIG.clips.slice();
 
 const $=id=>document.getElementById(id);
 const stage=$('stage'),g=stage.getContext('2d');
-const NAMES=['Search','Camera','Lock Screen','Weather','Music','Photos','Voice Memo','Home Map','Messages','Star Map'];
+const NAMES=['Search','Camera','Lock Screen','Weather','Music','Photos','Voice Memo','Home Map','Messages','Star Map','Our Moon'];
 const media=[],slots=NAMES.map((_,i)=>{
   const c=document.createElement('canvas');
   c.dataset.clip=i+1;c.width=1040;c.height=460;$('sources').appendChild(c);return c;
@@ -125,7 +82,7 @@ function line(pts,c,w=4){g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.mov
 const ART=[
   ['sit',520,440,.82,'stars'],['gaze',520,425,1,'fireflies'],['stand',210,430,.95,'moon'],
   ['stand',690,425,1,'grass'],['dance',520,425,1,'glow'],['dance',520,425,1,'moon'],
-  ['sit',520,425,.85,'window'],['walk',520,425,1,'path'],['gaze',520,430,.95,'sparkles'],['hold',520,430,.95,'stars']
+  ['sit',520,425,.85,'window'],['walk',520,425,1,'path'],['gaze',520,430,.95,'sparkles'],['hold',520,430,.95,'stars'],['gaze',520,425,1.05,'moon']
 ];
 const R=(x,c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
 function glow(x,a,b,r,c){const q=x.createRadialGradient(a,b,0,a,b,r);q.addColorStop(0,c);q.addColorStop(1,'rgba(255,180,70,0)');R(x,q,a-r,b-r,r*2,r*2)}
@@ -170,7 +127,7 @@ function person(x,girl,side,pose,t,bare){
   x.restore();
 }
 function art(x,i){
-  const t=T,[pose,cx,gy,s,set]=ART[i],beat=Math.pow(1-(t*1.8%1),3);
+  const t=T+CONFIG.offset,[pose,cx,gy,s,set]=ART[i],beat=Math.pow(1-(t*1.8%1),3);
   const sky=x.createLinearGradient(0,0,0,460);
   sky.addColorStop(0,mix([7,12,42],[58,25,45],W));sky.addColorStop(1,mix([45,62,125],[205,122,55],W));
   R(x,sky,0,0,1040,460);
@@ -261,8 +218,8 @@ const SCREENS=[
  t=>{ // Music
   photo(4,-470,-290,400,400);
   text('In Your Eyes',20,-200,58,'#fff','left',700);text('Our song',20,-135,34,'#aebbe8','left');
-  box(20,-45,440,10,5,'#46527c');box(20,-45,Math.max(10,440*t/234),10,5,ACC);
-  text(fmt(t),20,-5,26,'#fff','left');text('3:54',460,-5,26,'#fff','right');
+  box(20,-45,440,10,5,'#46527c');box(20,-45,Math.max(10,440*t/256),10,5,ACC);
+  text(fmt(t),20,-5,26,'#fff','left');text('4:16',460,-5,26,'#fff','right');
   text('⏮    ⏸    ⏭',240,70,56);
  },
  ()=>{ // Gallery
@@ -289,7 +246,8 @@ const SCREENS=[
   const p=[];for(let i=0;i<=16;i++){const a=i/16*Math.PI*2;p.push([16*Math.sin(a)**3*5-360,-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*5-200])}
   line(p,mix([120,170,255],[255,200,100],W,.7),3);p.forEach((q,i)=>dot(...q,6+3*Math.sin(t*3+i),'#fff4d0'));
   text('Notes: the night we met the stars',150,-280,30);
- }
+ },
+ ()=>photo(10,-520,-320,1040,460)
 ];
 
 function lyric(s,p){
@@ -308,14 +266,13 @@ function lyric(s,p){
 }
 
 function render(){
-  const S=CONFIG.scenes,t=T;
+  const S=CONFIG.scenes,t=T+CONFIG.offset;
   let i=S.findIndex(s=>t<s[1]);if(i<0)i=S.length-1;
-  const s=S[i],fade=clamp((t-231)/3); // last 3s return to the opening
+  const s=S[i],fade=ease(clamp((t-253)/3)); // final 3s fade
   W=clamp(t/216)*(1-fade);ACC=mix([125,170,255],[255,190,80],W);
   const chorus=CONFIG.choruses.some(c=>t>=c[0]&&t<c[1]),drop=CONFIG.choruses.some(c=>c[0]===s[0]);
   const dur=drop?2:1.2,k=clamp((t-s[0])/dur),STEP=Math.PI/5,R=2450;
-  let a=i?(i-1+ease(k))*STEP:0;
-  if(fade){const end=Math.ceil(i/10)*10*STEP;a+=(end-a)*ease(fade)}
+  let a=(i+42+ease(k))*STEP;
   const beat=Math.pow(1-(t*1.8%1),3);
   let z=1.12+.035*clamp((t-s[0])/(s[1]-s[0]));
   if(i&&k<1)z-=Math.sin(k*Math.PI)*(drop?.75:.3);
@@ -335,7 +292,7 @@ function render(){
   g.save();g.translate(720,540);
   g.rotate(chorus?Math.sin(t*1.3)*.018:0);g.scale(z,z);g.translate(-cx,-cy);
   [i-1,i+1,i].forEach(j=>{
-    const n=(j+10)%10,px=Math.cos(j*STEP)*R,py=Math.sin(j*STEP)*R;
+    const m=j+43,n=j===7?10:m%10,px=Math.cos(m*STEP)*R,py=Math.sin(m*STEP)*R;
     g.save();g.translate(px,py);
     g.shadowColor=ACC;g.shadowBlur=chorus?50+50*beat:30;
     box(-560,-420,1120,840,48,mix([9,14,38],[40,23,24],W),ACC);g.shadowBlur=0;
@@ -347,16 +304,17 @@ function render(){
   });
   g.restore();
   if(drop&&k<1){g.fillStyle=`rgba(255,215,140,${.22*(1-k)})`;g.fillRect(0,0,1440,1080)}
+  if(fade){g.fillStyle=`rgba(3,6,24,${fade*fade})`;g.fillRect(0,0,1440,1080)}
 }
 
 // Transport
 const audio=new Audio();audio.preload='auto';
 let playing=false,hasSong=false,last=0,ac,dest,recorder;
-function sync(){$('scrub').value=T;$('time').textContent=fmt(T)+' / 3:54';$('play').textContent=playing?'Pause':'Play'}
+function sync(){$('scrub').value=T;$('time').textContent=fmt(T)+' / 0:28';$('play').textContent=playing?'Pause':'Play'}
 function videos(on){media.forEach(m=>{if(m&&m.play){on?m.play().catch(()=>{}):m.pause()}})}
 function seek(t){
   T=clamp(t,0,CONFIG.end);
-  if(hasSong&&Math.abs(audio.currentTime-T)>.3)audio.currentTime=Math.min(T,audio.duration||T);
+  if(hasSong&&Math.abs(audio.currentTime-T-CONFIG.offset)>.3)audio.currentTime=T+CONFIG.offset;
   const waits=[];
   media.forEach((m,i)=>{
     if(!m)return;
@@ -371,16 +329,16 @@ function seek(t){
 }
 function setPlaying(on){
   playing=on;last=performance.now();videos(on);
-  if(hasSong){if(on){if(ac)ac.resume();audio.currentTime=T;audio.play().catch(()=>{})}else audio.pause()}
+  if(hasSong){if(on){if(ac)ac.resume();audio.currentTime=T+CONFIG.offset;audio.play().catch(()=>{})}else audio.pause()}
   sync();
 }
 function tick(now){
   if(playing){
     const useAudio=hasSong&&!audio.paused&&!audio.ended;
-    T=useAudio?audio.currentTime:T+Math.max(0,now-last)/1000;
+    T=useAudio?audio.currentTime-CONFIG.offset:T+Math.max(0,now-last)/1000;
     if(T>=CONFIG.end){
       T=CONFIG.end;
-      if(recorder){stopRec();setPlaying(false)}else{T=0;if(hasSong){audio.currentTime=0;audio.play().catch(()=>{})}}
+      if(recorder){stopRec();setPlaying(false)}else{T=0;if(hasSong){audio.currentTime=CONFIG.offset;audio.play().catch(()=>{})}}
     }
     media.forEach((m,i)=>{if(m&&m.play)drawSlot(i)});
     render();sync();
@@ -407,7 +365,7 @@ $('rec').onclick=()=>{
     const chunks=[];
     recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:8e6});
     recorder.ondataavailable=e=>chunks.push(e.data);
-    recorder.onstop=()=>{const a=$('save');a.href=URL.createObjectURL(new Blob(chunks,{type}));a.download='in-your-eyes.'+(type.includes('mp4')?'mp4':'webm');a.textContent='Save your video'};
+    recorder.onstop=()=>{const a=$('save');a.href=URL.createObjectURL(new Blob(chunks,{type}));a.download='in-your-eyes-ending.'+(type.includes('mp4')?'mp4':'webm');a.textContent='Save your video'};
     if(T>=CONFIG.end)T=0;
     seek(T);recorder.start(1000);setPlaying(true);
     $('rec').textContent='Stop recording';
