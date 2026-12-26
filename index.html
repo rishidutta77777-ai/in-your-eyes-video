@@ -98,7 +98,7 @@ const CONFIG = {
 </style>
 <div id="ui">
   <div class="row"><button id="play">▶ Play</button><input id="scrub" type="range" min="0" step="0.01" value="0" aria-label="Song time"><span id="time"></span></div>
-  <div class="row"><button id="clipsBtn">Load clips</button><label class="pick">Song<input id="song" type="file" accept="audio/*" hidden></label><button id="blur">Blur: off</button><button id="clean">Record view</button></div>
+  <div class="row"><button id="clipsBtn">Load clips</button><label class="pick">Song<input id="song" type="file" accept="audio/*" hidden></label><button id="blur">Blur: off</button><button id="clean">Record view</button><button id="dlBtn" style="background:#3f63e8;font-weight:700">⬇ Download MP4</button></div>
   <div class="row"><span id="info"></span></div>
 </div>
 <div id="panel">
@@ -869,6 +869,112 @@ window.addEventListener("resize", resize);
 resize();
 CONFIG.clips.forEach((c,k) => { if (c[0]) setSource(k, c[0], /\.(png|jpe?g|webp|gif)$/i.test(c[0])); });
 seek(0);
+</script>
+
+<script type="module">
+import { Muxer, ArrayBufferTarget } from "https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.mjs";
+
+const dlBtn = document.getElementById("dlBtn");
+
+dlBtn.onclick = async () => {
+  if (typeof VideoEncoder === "undefined") {
+    alert("Your browser does not support WebCodecs MP4 export. Open this page in Chrome.");
+    return;
+  }
+
+  setPlaying(false);
+  dlBtn.disabled = true;
+  const FPS = 30;
+  const W = 1440, H = 1080;
+  const totalFrames = Math.ceil(CONFIG.end * FPS);
+
+  const muxer = new Muxer({
+    target: new ArrayBufferTarget(),
+    video: { codec: "avc", width: W, height: H },
+    fastStart: "in-memory"
+  });
+
+  const encoder = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    error: err => { console.error(err); alert("Encoding error: " + err.message); }
+  });
+
+  encoder.configure({
+    codec: "avc1.640028",
+    width: W,
+    height: H,
+    bitrate: 8_000_000,
+    framerate: FPS
+  });
+
+  const outCanvas = document.createElement("canvas");
+  outCanvas.width = W;
+  outCanvas.height = H;
+  const ctx = outCanvas.getContext("2d");
+
+  const styles = Array.from(document.querySelectorAll("style")).map(s => s.textContent).join("\n");
+  const defs = document.querySelector("svg defs")?.outerHTML || "";
+  const stageEl = document.getElementById("stage");
+  const imgCache = new Map();
+
+  for (let f = 0; f < totalFrames; f++) {
+    const t = Math.min(f / FPS, CONFIG.end - 0.001);
+    seek(t);
+    await new Promise(r => requestAnimationFrame(r));
+
+    const clone = stageEl.cloneNode(true);
+    clone.style.transform = "none";
+
+    const liveCanvases = stageEl.querySelectorAll("canvas[data-clip]");
+    const cloneCanvases = clone.querySelectorAll("canvas[data-clip]");
+    cloneCanvases.forEach((cNode, idx) => {
+      const live = liveCanvases[idx];
+      const key = live.dataset.clip + "_" + (live._s || "");
+      let dataUrl = imgCache.get(key);
+      if (!dataUrl) {
+        dataUrl = live.toDataURL("image/jpeg", 0.92);
+        imgCache.set(key, dataUrl);
+      }
+      const img = document.createElement("img");
+      img.src = dataUrl;
+      img.style.cssText = "display:block;width:100%;height:100%;object-fit:cover";
+      cNode.replaceWith(img);
+    });
+
+    const xml = new XMLSerializer().serializeToString(clone);
+    const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${defs}<foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>${styles}</style>${xml}</div></foreignObject></svg>`;
+
+    const img = new Image();
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
+    await img.decode();
+
+    ctx.fillStyle = "#050816";
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(img, 0, 0, W, H);
+
+    const frame = new VideoFrame(outCanvas, { timestamp: Math.round((f * 1_000_000) / FPS) });
+    encoder.encode(frame, { keyFrame: f % (FPS * 2) === 0 });
+    frame.close();
+
+    if (f % 15 === 0) {
+      dlBtn.textContent = `Rendering ${Math.round((f / totalFrames) * 100)}%...`;
+      await new Promise(r => setTimeout(r, 0));
+    }
+  }
+
+  dlBtn.textContent = "Saving MP4...";
+  await encoder.flush();
+  muxer.finalize();
+
+  const blob = new Blob([muxer.target.buffer], { type: "video/mp4" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "in-your-eyes.mp4";
+  a.click();
+
+  dlBtn.textContent = "⬇ Download MP4";
+  dlBtn.disabled = false;
+};
 </script>
 </body>
 </html>
